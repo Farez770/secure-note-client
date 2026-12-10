@@ -17,7 +17,8 @@
 
 :root {
   --background: #fffdfb;
-  --foreground: #221c19;
+  --foreground: #000000;
+  /* --foreground: #221c19; */
   --muted: #6b5f58;
   --border: #e7ded7;
   --surface: #faf6f2;
