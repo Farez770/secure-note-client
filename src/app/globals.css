@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@heroui/styles";
 
 @theme inline {
   --color-background: var(--background);
@@ -27,6 +28,12 @@
   --brand-soft: #ecfdf5;
   --brand-border: #a7f3d0;
   --brand-light: #34d399;
+
+  /* Map HeroUI's accent to the existing SecureNote green. */
+  --accent: var(--brand);
+  --accent-foreground: #ffffff;
+  --focus: var(--brand);
+  --radius: 0.5rem;
 }
 
 html {

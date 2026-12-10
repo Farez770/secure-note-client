@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Loader2, UserRoundPlus } from "lucide-react";
+import { Loader2, UserRoundPlus } from "lucide-react";
 
 import PasswordStrength from "@/components/auth/PasswordStrength";
 import Button from "@/components/ui/Button";
@@ -39,7 +39,6 @@ export default function SignupForm() {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [message, setMessage] = useState("");
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -50,7 +49,6 @@ export default function SignupForm() {
       [name]: "",
       ...(name === "password" ? { confirmPassword: "" } : {}),
     }));
-    setMessage("");
   }
 
   function handleBlur(event) {
@@ -71,15 +69,11 @@ export default function SignupForm() {
     }
 
     setIsSubmitting(true);
-    setMessage("");
 
     // Demo delay: replace this with the real account request in a later phase.
     await new Promise((resolve) => setTimeout(resolve, 900));
 
     setIsSubmitting(false);
-    setMessage(
-      "Your details are valid. Account creation will be connected in the next phase.",
-    );
   }
 
   return (
@@ -151,19 +145,6 @@ export default function SignupForm() {
         disabled={isSubmitting}
       />
 
-      {message ? (
-        <p
-          role="status"
-          className="flex items-start gap-2 rounded-lg border border-brand-border bg-brand-soft px-3.5 py-2 text-sm font-medium text-brand-strong"
-        >
-          <CheckCircle2
-            size={16}
-            className="mt-0.5 shrink-0"
-            aria-hidden="true"
-          />
-          {message}
-        </p>
-      ) : null}
 
       <Button
         type="submit"

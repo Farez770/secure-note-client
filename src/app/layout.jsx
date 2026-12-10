@@ -1,8 +1,6 @@
-// Root layout: sets the Space Grotesk font and wraps every page with nav/footer.
+// Root layout: sets the Space Grotesk font and wraps every page with shared providers.
 import { Space_Grotesk } from "next/font/google";
 
-import Footer from "@/components/layout/Footer";
-import Navbar from "@/components/layout/Navbar";
 import AppProviders from "@/context/AppProviders";
 
 import "./globals.css";
@@ -26,11 +24,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${spaceGrotesk.variable} h-full`}>
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground antialiased">
-        <AppProviders>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-        </AppProviders>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

@@ -15,3 +15,28 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Code Simplicity
+
+- Write beginner-friendly JavaScript and JSX.
+- Prefer simple, readable code over advanced patterns.
+- Minimize file and component creation.
+- Keep small sections and components in the same file.
+- Extract components only when reused or necessary.
+- Avoid unnecessary custom hooks, abstractions and dependencies.
+- Use descriptive variable and function names.
+- Add short comments for important logic.
+- Avoid overengineering.
+- Preserve existing functionality and design.
+- Keep implementation summaries concise.
+
+## UI Guidelines
+
+- Use HeroUI, Tailwind CSS and Lucide React, react icons.
+- Prefer existing HeroUI components and official patterns.
+- Preserve existing colors, typography and design tokens.
+- Write beginner-friendly JSX.
+- Minimize files and unnecessary abstractions.
+- Reuse existing components.
+- Read relevant files only.
+- Keep output and summaries concise.

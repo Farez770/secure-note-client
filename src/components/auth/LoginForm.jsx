@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -27,7 +27,6 @@ export default function LoginForm() {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [message, setMessage] = useState("");
 
   function handleChange(event) {
     const { name, value, type, checked } = event.target;
@@ -37,7 +36,6 @@ export default function LoginForm() {
       [name]: type === "checkbox" ? checked : value,
     }));
     setErrors((current) => ({ ...current, [name]: "" }));
-    setMessage("");
   }
 
   function handleBlur(event) {
@@ -58,15 +56,11 @@ export default function LoginForm() {
     }
 
     setIsSubmitting(true);
-    setMessage("");
 
     // Demo delay: replace this with the real auth request in a later phase.
     await new Promise((resolve) => setTimeout(resolve, 900));
 
     setIsSubmitting(false);
-    setMessage(
-      "Your details are valid. Authentication will be connected in the next phase.",
-    );
   }
 
   return (
@@ -117,19 +111,6 @@ export default function LoginForm() {
         Remember me
       </label>
 
-      {message ? (
-        <p
-          role="status"
-          className="flex items-start gap-2 rounded-lg border border-brand-border bg-brand-soft px-3.5 py-3 text-sm font-medium text-brand-strong"
-        >
-          <CheckCircle2
-            size={16}
-            className="mt-0.5 shrink-0"
-            aria-hidden="true"
-          />
-          {message}
-        </p>
-      ) : null}
 
       <Button
         type="submit"
