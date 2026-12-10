@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# SecureNote
 
-## Getting Started
+SecureNote is a secure note management and sharing application that demonstrates
+practical RSA, Diffie–Hellman and SHA-256 operations.
 
-First, run the development server:
+## Phase 1 — Frontend foundation
+
+The landing experience is built with Next.js App Router, Tailwind CSS and
+Lucide icons. It includes a responsive navbar, hero, features, how-it-works,
+security algorithms, CTA and footer, plus the shared design system and project
+folder structure.
+
+Authentication, dashboard, backend integration and cryptographic operations
+are not implemented yet.
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev    # Start the development server
+npm run lint   # Run ESLint
+npm run build  # Create a production build
+npm start      # Serve the production build
+```
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```text
+src/
+  app/          Routes, layout and global styles
+  components/   Layout, sections and reusable UI components
+  context/      Global client provider composition
+  hooks/        Reusable client hooks
+  lib/          Site configuration and landing content
+  services/     Client-side API layer (later phases)
+  utils/        Small shared utilities
+```
