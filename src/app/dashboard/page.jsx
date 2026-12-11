@@ -1,9 +1,13 @@
 // Dashboard overview: demo welcome, statistics, quick actions, recent notes and security status.
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { Card, Chip, ProgressBar } from "@heroui/react";
+import { Alert, Card, Chip, ProgressBar } from "@heroui/react";
 import {
   ArrowLeftRight,
   ArrowRight,
+  CheckCircle2,
   FileText,
   Fingerprint,
   FlaskConical,
@@ -13,43 +17,12 @@ import {
   Send,
 } from "lucide-react";
 
+import NoteFormModal from "@/components/dashboard/NoteFormModal";
 import Button from "@/components/ui/Button";
-
-export const metadata = {
-  title: "Dashboard",
-  description: "Your SecureNote dashboard overview.",
-};
+import { useNotes } from "@/context/NotesContext";
 
 // Demo account details shown until authentication is connected.
 const demoUser = { name: "Ada Lovelace" };
-
-const stats = [
-  { label: "Total Notes", value: "12", icon: FileText },
-  { label: "Sent Notes", value: "4", icon: Send },
-  { label: "Received Notes", value: "3", icon: Inbox },
-];
-
-// Sample notes used to preview the recent notes list.
-const recentNotes = [
-  {
-    title: "Q3 encryption checklist",
-    preview:
-      "Rotate the RSA keys, verify the SHA-256 digests and review the sharing list before Friday.",
-    updated: "2 hours ago",
-  },
-  {
-    title: "Shared session key notes",
-    preview:
-      "Steps for the ECDH handshake we discussed during the design review.",
-    updated: "Yesterday",
-  },
-  {
-    title: "Team security sync",
-    preview:
-      "Action items from the weekly security meeting, including key backup reminders.",
-    updated: "3 days ago",
-  },
-];
 
 // Demo readiness values for the three core cryptography topics.
 const securityChecks = [
@@ -76,7 +49,46 @@ const securityChecks = [
   },
 ];
 
+// Short, consistent date for the recent notes list.
+function formatDate(dateValue) {
+  return new Date(dateValue).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export default function DashboardPage() {
+  const { notes, createNote } = useNotes();
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [feedback, setFeedback] = useState("");
+
+  const stats = [
+    { label: "Total Notes", value: notes.length, icon: FileText },
+    {
+      label: "Sent Notes",
+      value: notes.filter((note) => note.folder === "sent").length,
+      icon: Send,
+    },
+    {
+      label: "Received Notes",
+      value: notes.filter((note) => note.folder === "received").length,
+      icon: Inbox,
+    },
+  ];
+
+  const recentNotes = notes
+    .filter((note) => note.folder === "mine")
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+    .slice(0, 3);
+
+  function handleCreateNote(values) {
+    createNote(values);
+    setIsCreateOpen(false);
+    setFeedback("Note created and added to My Notes.");
+  }
+
   return (
     <section>
       {/* Welcome section with the demo user and quick actions. */}
@@ -99,7 +111,7 @@ export default function DashboardPage() {
           <span className="w-full text-sm font-medium text-muted sm:w-auto">
             Quick actions
           </span>
-          <Button href="/dashboard/notes" size="sm">
+          <Button size="sm" onClick={() => setIsCreateOpen(true)}>
             <Plus size={16} aria-hidden="true" />
             Create Note
           </Button>
@@ -117,6 +129,24 @@ export default function DashboardPage() {
           </Button>
         </div>
       </div>
+
+      {feedback ? (
+        <Alert status="success" className="mt-4 rounded-xl">
+          <Alert.Indicator>
+            <CheckCircle2 size={16} aria-hidden="true" />
+          </Alert.Indicator>
+          <Alert.Content>
+            <Alert.Title>{feedback}</Alert.Title>
+          </Alert.Content>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setFeedback("")}
+          >
+            Dismiss
+          </Button>
+        </Alert>
+      ) : null}
 
       {/* Statistics summary. */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -164,7 +194,11 @@ export default function DashboardPage() {
                 <p className="mt-1 text-sm text-muted">
                   Create your first note to see it here.
                 </p>
-                <Button href="/dashboard/notes" size="sm" className="mt-4">
+                <Button
+                  size="sm"
+                  className="mt-4"
+                  onClick={() => setIsCreateOpen(true)}
+                >
                   <Plus size={16} aria-hidden="true" />
                   Create Note
                 </Button>
@@ -173,7 +207,7 @@ export default function DashboardPage() {
               <ul className="divide-y divide-border">
                 {recentNotes.map((note) => (
                   <li
-                    key={note.title}
+                    key={note.id}
                     className="py-4 first:pt-0 last:pb-0"
                   >
                     <div className="flex items-start justify-between gap-4">
@@ -185,11 +219,11 @@ export default function DashboardPage() {
                           {note.title}
                         </Link>
                         <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted">
-                          {note.preview}
+                          {note.content}
                         </p>
                       </div>
                       <span className="shrink-0 text-xs text-muted">
-                        {note.updated}
+                        {formatDate(note.updatedAt)}
                       </span>
                     </div>
                   </li>
@@ -273,6 +307,14 @@ export default function DashboardPage() {
           </Card.Footer>
         </Card>
       </div>
+
+      {isCreateOpen ? (
+        <NoteFormModal
+          mode="create"
+          onClose={() => setIsCreateOpen(false)}
+          onSave={handleCreateNote}
+        />
+      ) : null}
     </section>
   );
 }

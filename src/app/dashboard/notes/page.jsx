@@ -1,13 +1,336 @@
-// My Notes page: placeholder for the user's encrypted notes list.
-import Placeholder from "@/components/dashboard/Placeholder";
+// My Notes page: responsive demo note cards with create, view, edit, delete and search.
+"use client";
 
-export const metadata = { title: "My Notes" };
+import { useState } from "react";
+import { Alert, Card, Chip, Modal, SearchField } from "@heroui/react";
+import {
+  CheckCircle2,
+  Eye,
+  FileText,
+  Pencil,
+  Plus,
+  SearchX,
+  Trash2,
+} from "lucide-react";
+
+import NoteFormModal from "@/components/dashboard/NoteFormModal";
+import Button from "@/components/ui/Button";
+import { useNotes } from "@/context/NotesContext";
+
+// Short, consistent date for cards and the view modal.
+function formatDate(dateValue) {
+  return new Date(dateValue).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 export default function NotesPage() {
+  const { notes, createNote, updateNote, deleteNote } = useNotes();
+
+  const [search, setSearch] = useState("");
+  const [formMode, setFormMode] = useState(null);
+  const [editingNote, setEditingNote] = useState(null);
+  const [viewNote, setViewNote] = useState(null);
+  const [noteToDelete, setNoteToDelete] = useState(null);
+  const [feedback, setFeedback] = useState("");
+
+  const searchTerm = search.trim().toLowerCase();
+  const myNotes = notes.filter((note) => note.folder === "mine");
+  const visibleNotes = myNotes
+    .filter(
+      (note) =>
+        note.title.toLowerCase().includes(searchTerm) ||
+        note.content.toLowerCase().includes(searchTerm),
+    )
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+  function openCreate() {
+    setEditingNote(null);
+    setFormMode("create");
+  }
+
+  function openEdit(note) {
+    setEditingNote(note);
+    setFormMode("edit");
+  }
+
+  function closeForm() {
+    setEditingNote(null);
+    setFormMode(null);
+  }
+
+  function handleSave(values) {
+    if (formMode === "edit" && editingNote) {
+      updateNote(editingNote.id, values);
+      setFeedback("Note updated.");
+    } else {
+      createNote(values);
+      setFeedback("Note created.");
+    }
+
+    closeForm();
+  }
+
+  function handleDelete() {
+    if (!noteToDelete) {
+      return;
+    }
+
+    deleteNote(noteToDelete.id);
+    setNoteToDelete(null);
+    setFeedback("Note deleted.");
+  }
+
   return (
-    <Placeholder
-      title="My Notes"
-      description="Create and manage your encrypted notes here."
-    />
+    <section>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+              My Notes
+            </h1>
+            <Chip size="sm" color="accent" variant="soft">
+              Demo data
+            </Chip>
+          </div>
+          <p className="mt-2 max-w-2xl text-base leading-7 text-muted">
+            Create and manage your notes. Everything stays in memory for now.
+          </p>
+        </div>
+
+        <Button onClick={openCreate}>
+          <Plus size={16} aria-hidden="true" />
+          Create Note
+        </Button>
+      </div>
+
+      {feedback ? (
+        <Alert status="success" className="mt-4 rounded-xl">
+          <Alert.Indicator>
+            <CheckCircle2 size={16} aria-hidden="true" />
+          </Alert.Indicator>
+          <Alert.Content>
+            <Alert.Title>{feedback}</Alert.Title>
+          </Alert.Content>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setFeedback("")}
+          >
+            Dismiss
+          </Button>
+        </Alert>
+      ) : null}
+
+      {myNotes.length > 0 ? (
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <SearchField
+            value={search}
+            onChange={setSearch}
+            aria-label="Search notes"
+            className="w-full sm:max-w-sm"
+          >
+            <SearchField.Group className="w-full">
+              <SearchField.SearchIcon />
+              <SearchField.Input placeholder="Search notes..." />
+              <SearchField.ClearButton />
+            </SearchField.Group>
+          </SearchField>
+          <p className="text-sm text-muted">
+            {visibleNotes.length} of {myNotes.length} notes
+          </p>
+        </div>
+      ) : null}
+
+      {myNotes.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-dashed border-border bg-surface p-10 text-center">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-full border border-brand-border bg-brand-soft text-brand">
+            <FileText size={22} aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 text-lg font-semibold text-foreground">
+            No notes yet
+          </h2>
+          <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">
+            Create your first note to start building your private workspace.
+          </p>
+          <Button className="mt-5" onClick={openCreate}>
+            <Plus size={16} aria-hidden="true" />
+            Create Note
+          </Button>
+        </div>
+      ) : visibleNotes.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-dashed border-border bg-surface p-10 text-center">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-full border border-border bg-white text-muted">
+            <SearchX size={22} aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 text-lg font-semibold text-foreground">
+            No notes found
+          </h2>
+          <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">
+            No notes match “{search.trim()}”. Try a different search term.
+          </p>
+          <Button
+            className="mt-5"
+            variant="secondary"
+            onClick={() => setSearch("")}
+          >
+            Clear search
+          </Button>
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {visibleNotes.map((note) => (
+            <Card key={note.id} className="rounded-xl">
+              <Card.Header>
+                <Card.Title className="text-lg">{note.title}</Card.Title>
+                <Card.Description>
+                  Updated {formatDate(note.updatedAt)}
+                </Card.Description>
+              </Card.Header>
+
+              <Card.Content>
+                <p className="line-clamp-4 whitespace-pre-line text-sm leading-6 text-muted">
+                  {note.content}
+                </p>
+              </Card.Content>
+
+              <Card.Footer className="flex-wrap gap-1 border-t border-border pt-3">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setViewNote(note)}
+                >
+                  <Eye size={15} aria-hidden="true" />
+                  View
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => openEdit(note)}
+                >
+                  <Pencil size={15} aria-hidden="true" />
+                  Edit
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                  onClick={() => setNoteToDelete(note)}
+                >
+                  <Trash2 size={15} aria-hidden="true" />
+                  Delete
+                </Button>
+              </Card.Footer>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {formMode ? (
+        <NoteFormModal
+          mode={formMode}
+          note={editingNote}
+          onClose={closeForm}
+          onSave={handleSave}
+        />
+      ) : null}
+
+      {viewNote ? (
+        <Modal.Root
+          isOpen
+          onOpenChange={(isOpen) => {
+            if (!isOpen) {
+              setViewNote(null);
+            }
+          }}
+        >
+          <Modal.Backdrop>
+            <Modal.Container size="md">
+              <Modal.Dialog>
+                <Modal.CloseTrigger />
+                <Modal.Header>
+                  <Modal.Heading className="text-lg font-semibold">
+                    {viewNote.title}
+                  </Modal.Heading>
+                  <p className="text-sm text-muted">
+                    Created {formatDate(viewNote.createdAt)} · Updated{" "}
+                    {formatDate(viewNote.updatedAt)}
+                  </p>
+                </Modal.Header>
+
+                <Modal.Body>
+                  <p className="whitespace-pre-wrap text-sm leading-7 text-foreground">
+                    {viewNote.content}
+                  </p>
+                </Modal.Body>
+
+                <Modal.Footer>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      const note = viewNote;
+                      setViewNote(null);
+                      openEdit(note);
+                    }}
+                  >
+                    <Pencil size={15} aria-hidden="true" />
+                    Edit note
+                  </Button>
+                  <Button onClick={() => setViewNote(null)}>Close</Button>
+                </Modal.Footer>
+              </Modal.Dialog>
+            </Modal.Container>
+          </Modal.Backdrop>
+        </Modal.Root>
+      ) : null}
+
+      {noteToDelete ? (
+        <Modal.Root
+          isOpen
+          onOpenChange={(isOpen) => {
+            if (!isOpen) {
+              setNoteToDelete(null);
+            }
+          }}
+        >
+          <Modal.Backdrop>
+            <Modal.Container size="sm">
+              <Modal.Dialog>
+                <Modal.CloseTrigger />
+                <Modal.Header>
+                  <Modal.Heading>Delete note?</Modal.Heading>
+                </Modal.Header>
+
+                <Modal.Body>
+                  <p>
+                    “{noteToDelete.title}” will be removed from this demo. This
+                    action cannot be undone.
+                  </p>
+                </Modal.Body>
+
+                <Modal.Footer>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setNoteToDelete(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    className="bg-red-600 text-white hover:bg-red-700"
+                    onClick={handleDelete}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    Delete note
+                  </Button>
+                </Modal.Footer>
+              </Modal.Dialog>
+            </Modal.Container>
+          </Modal.Backdrop>
+        </Modal.Root>
+      ) : null}
+    </section>
   );
 }
