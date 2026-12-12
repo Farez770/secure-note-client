@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import NoteFormModal from "@/components/dashboard/NoteFormModal";
+import SecurityMonitor from "@/components/dashboard/SecurityMonitor";
 import Button from "@/components/ui/Button";
 import { useNotes } from "@/context/NotesContext";
 
@@ -34,7 +35,7 @@ const securityChecks = [
     status: "Ready",
   },
   {
-    name: "ECDH",
+    name: "Diffie-Hellman",
     icon: ArrowLeftRight,
     detail: "Session key agreement configured",
     value: 80,
@@ -254,7 +255,7 @@ export default function DashboardPage() {
           </Card.Footer>
         </Card>
 
-        {/* Security readiness for RSA, ECDH and hashing. */}
+        {/* Security readiness for RSA, Diffie-Hellman and hashing. */}
         <Card className="rounded-xl">
           <Card.Header>
             <div className="flex items-start justify-between gap-3">
@@ -318,6 +319,9 @@ export default function DashboardPage() {
           </Card.Footer>
         </Card>
       </div>
+
+      {/* Full demo activity history for hashing, RSA and Diffie-Hellman. */}
+      <SecurityMonitor />
 
       {isCreateOpen ? (
         <NoteFormModal

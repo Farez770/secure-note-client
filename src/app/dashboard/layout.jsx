@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import Logo from "@/components/layout/Logo";
+import { useSecurity } from "@/context/SecurityContext";
 import { cn } from "@/utils/cn";
 
 const navigation = [
@@ -31,15 +32,22 @@ const navigation = [
   { label: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
-const monitorItems = [
-  { label: "Key status", value: "Active" },
-  { label: "Last check", value: "2 min ago" },
-  { label: "Integrity", value: "SHA-256 OK" },
-];
-
 export default function DashboardLayout({ children }) {
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const { events } = useSecurity();
+  const latestEvent = events[0];
+
+  const monitorItems = [
+    { label: "Events", value: events.length },
+    { label: "Latest", value: latestEvent ? latestEvent.operation : "None" },
+    {
+      label: "Algorithm",
+      value: latestEvent ? latestEvent.algorithm : "—",
+    },
+    { label: "Status", value: latestEvent ? latestEvent.status : "—" },
+  ];
 
   const closeMenu = () => setIsMenuOpen(false);
 
@@ -117,18 +125,25 @@ export default function DashboardLayout({ children }) {
             <Disclosure.Content>
               <Disclosure.Body className="space-y-2 px-2.5 pb-1.5 pt-2">
                 <Chip size="sm" color="accent" variant="soft">
-                  Demo data
+                  Demo events
                 </Chip>
                 <dl className="space-y-1.5 text-sm">
                   {monitorItems.map((item) => (
                     <div key={item.label} className="flex justify-between gap-2">
                       <dt className="text-muted">{item.label}</dt>
-                      <dd className="font-medium text-foreground">
+                      <dd className="truncate text-right font-medium text-foreground">
                         {item.value}
                       </dd>
                     </div>
                   ))}
                 </dl>
+                <Link
+                  href="/dashboard#security-activity"
+                  onClick={closeMenu}
+                  className="inline-flex text-sm font-medium text-brand transition-colors hover:text-brand-strong hover:underline"
+                >
+                  View full history
+                </Link>
               </Disclosure.Body>
             </Disclosure.Content>
           </Disclosure>

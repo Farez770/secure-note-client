@@ -63,7 +63,7 @@ const initialNotes = [
     id: "note-2",
     title: "Shared session key notes",
     content:
-      "Steps for the ECDH handshake we discussed during the design review.\n\n1. Agree on the curve.\n2. Exchange public values.\n3. Derive the shared session key.",
+      "Steps for the Diffie-Hellman key exchange we discussed during the design review.\n\n1. Agree on a prime number and generator.\n2. Exchange public values.\n3. Derive the shared secret.",
     createdAt: "2026-12-03T14:10:00.000Z",
     updatedAt: "2026-12-10T16:45:00.000Z",
     folder: "mine",
