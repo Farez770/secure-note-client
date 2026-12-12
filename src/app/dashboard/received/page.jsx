@@ -1,13 +1,8 @@
-// Received Notes page: placeholder for notes shared with the user.
-import Placeholder from "@/components/dashboard/Placeholder";
+// Received Notes page: simulated shares received from other people.
+import SharedNotesPage from "@/components/dashboard/SharedNotesPage";
 
 export const metadata = { title: "Received Notes" };
 
 export default function ReceivedNotesPage() {
-  return (
-    <Placeholder
-      title="Received Notes"
-      description="Notes other people share with you will appear here."
-    />
-  );
+  return <SharedNotesPage direction="received" />;
 }

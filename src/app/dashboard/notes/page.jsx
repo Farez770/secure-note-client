@@ -10,10 +10,12 @@ import {
   Pencil,
   Plus,
   SearchX,
+  Share2,
   Trash2,
 } from "lucide-react";
 
 import NoteFormModal from "@/components/dashboard/NoteFormModal";
+import ShareNoteModal from "@/components/dashboard/ShareNoteModal";
 import Button from "@/components/ui/Button";
 import { useNotes } from "@/context/NotesContext";
 
@@ -28,12 +30,13 @@ function formatDate(dateValue) {
 }
 
 export default function NotesPage() {
-  const { notes, createNote, updateNote, deleteNote } = useNotes();
+  const { notes, createNote, updateNote, deleteNote, shareNote } = useNotes();
 
   const [search, setSearch] = useState("");
   const [formMode, setFormMode] = useState(null);
   const [editingNote, setEditingNote] = useState(null);
   const [viewNote, setViewNote] = useState(null);
+  const [shareTarget, setShareTarget] = useState(null);
   const [noteToDelete, setNoteToDelete] = useState(null);
   const [feedback, setFeedback] = useState("");
 
@@ -82,6 +85,14 @@ export default function NotesPage() {
     deleteNote(noteToDelete.id);
     setNoteToDelete(null);
     setFeedback("Note deleted.");
+  }
+
+  function handleShare(noteId, recipientEmail) {
+    shareNote(noteId, recipientEmail);
+    setShareTarget(null);
+    setFeedback(
+      `Sharing with ${recipientEmail} is simulated. Encryption is pending.`,
+    );
   }
 
   return (
@@ -209,6 +220,14 @@ export default function NotesPage() {
                 <Button
                   size="sm"
                   variant="ghost"
+                  onClick={() => setShareTarget(note)}
+                >
+                  <Share2 size={15} aria-hidden="true" />
+                  Share
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
                   onClick={() => openEdit(note)}
                 >
                   <Pencil size={15} aria-hidden="true" />
@@ -235,6 +254,14 @@ export default function NotesPage() {
           note={editingNote}
           onClose={closeForm}
           onSave={handleSave}
+        />
+      ) : null}
+
+      {shareTarget ? (
+        <ShareNoteModal
+          note={shareTarget}
+          onClose={() => setShareTarget(null)}
+          onShare={handleShare}
         />
       ) : null}
 

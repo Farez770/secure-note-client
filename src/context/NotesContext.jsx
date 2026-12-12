@@ -1,9 +1,52 @@
-// NotesContext: keeps temporary demo notes in shared React state.
+// NotesContext: keeps temporary demo notes and simulated shares in shared React state.
 "use client";
 
 import { createContext, useContext, useState } from "react";
 
 const NotesContext = createContext(null);
+
+// Demo account email until authentication is connected.
+const demoEmail = "ada.lovelace@securenote.demo";
+
+// Simulated shares used by the Sent and Received pages.
+const initialShares = [
+  {
+    id: "share-1",
+    noteId: "note-6",
+    senderEmail: demoEmail,
+    recipientEmail: "team@securenote.demo",
+    sharedAt: "2026-12-02T11:05:00.000Z",
+    status: "Pending encryption",
+    direction: "sent",
+  },
+  {
+    id: "share-2",
+    noteId: "note-7",
+    senderEmail: demoEmail,
+    recipientEmail: "marcus@securenote.demo",
+    sharedAt: "2026-12-04T09:25:00.000Z",
+    status: "Pending encryption",
+    direction: "sent",
+  },
+  {
+    id: "share-3",
+    noteId: "note-8",
+    senderEmail: "priya@securenote.demo",
+    recipientEmail: demoEmail,
+    sharedAt: "2026-12-06T12:15:00.000Z",
+    status: "Pending encryption",
+    direction: "received",
+  },
+  {
+    id: "share-4",
+    noteId: "note-9",
+    senderEmail: "marcus@securenote.demo",
+    recipientEmail: demoEmail,
+    sharedAt: "2026-12-08T10:40:00.000Z",
+    status: "Pending encryption",
+    direction: "received",
+  },
+];
 
 // Demo notes use "mine" for My Notes, plus a few sent and received samples.
 const initialNotes = [
@@ -92,6 +135,7 @@ const initialNotes = [
 
 export function NotesProvider({ children }) {
   const [notes, setNotes] = useState(initialNotes);
+  const [shares, setShares] = useState(initialShares);
 
   function createNote({ title, content }) {
     const now = new Date().toISOString();
@@ -130,9 +174,25 @@ export function NotesProvider({ children }) {
     );
   }
 
+  // Adds a simulated sent share. No email is sent and nothing is encrypted yet.
+  function shareNote(noteId, recipientEmail) {
+    setShares((currentShares) => [
+      {
+        id: `share-${Date.now()}`,
+        noteId,
+        senderEmail: demoEmail,
+        recipientEmail,
+        sharedAt: new Date().toISOString(),
+        status: "Pending encryption",
+        direction: "sent",
+      },
+      ...currentShares,
+    ]);
+  }
+
   return (
     <NotesContext.Provider
-      value={{ notes, createNote, updateNote, deleteNote }}
+      value={{ notes, shares, createNote, updateNote, deleteNote, shareNote }}
     >
       {children}
     </NotesContext.Provider>

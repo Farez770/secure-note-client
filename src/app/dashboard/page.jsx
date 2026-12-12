@@ -60,26 +60,37 @@ function formatDate(dateValue) {
 }
 
 export default function DashboardPage() {
-  const { notes, createNote } = useNotes();
+  const { notes, shares, createNote } = useNotes();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
 
+  const myNotes = notes.filter((note) => note.folder === "mine");
+  const sentCount = shares.filter(
+    (share) => share.direction === "sent",
+  ).length;
+  const receivedCount = shares.filter(
+    (share) => share.direction === "received",
+  ).length;
+
   const stats = [
-    { label: "Total Notes", value: notes.length, icon: FileText },
+    {
+      label: "Total Notes",
+      value: myNotes.length + sentCount + receivedCount,
+      icon: FileText,
+    },
     {
       label: "Sent Notes",
-      value: notes.filter((note) => note.folder === "sent").length,
+      value: sentCount,
       icon: Send,
     },
     {
       label: "Received Notes",
-      value: notes.filter((note) => note.folder === "received").length,
+      value: receivedCount,
       icon: Inbox,
     },
   ];
 
-  const recentNotes = notes
-    .filter((note) => note.folder === "mine")
+  const recentNotes = myNotes
     .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
     .slice(0, 3);
 
