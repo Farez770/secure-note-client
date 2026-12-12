@@ -172,6 +172,10 @@ export function NotesProvider({ children }) {
     setNotes((currentNotes) =>
       currentNotes.filter((note) => note.id !== id),
     );
+    // Also remove simulated shares so no links point to a deleted note.
+    setShares((currentShares) =>
+      currentShares.filter((share) => share.noteId !== id),
+    );
   }
 
   // Adds a simulated sent share. No email is sent and nothing is encrypted yet.

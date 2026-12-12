@@ -44,7 +44,7 @@ const securityChecks = [
   {
     name: "Hashing",
     icon: Fingerprint,
-    detail: "SHA-256 integrity checks enabled",
+    detail: "SHA-256 password hashing configured",
     value: 100,
     status: "Ready",
   },
@@ -76,7 +76,7 @@ export default function DashboardPage() {
   const stats = [
     {
       label: "Total Notes",
-      value: myNotes.length + sentCount + receivedCount,
+      value: notes.length,
       icon: FileText,
     },
     {

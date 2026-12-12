@@ -42,7 +42,7 @@ const initialEvents = [
   {
     id: "evt-5",
     algorithm: "Hashing",
-    operation: "Integrity check",
+    operation: "Password check",
     timestamp: "2026-12-12T09:10:00.000Z",
     duration: "16 ms",
     status: "Success",

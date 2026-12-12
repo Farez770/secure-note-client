@@ -200,8 +200,8 @@ export default function SettingsPage() {
 
             <p className="text-sm leading-6 text-muted">
               Passwords and password hashes are never shown in the interface.
-              In a later phase, hashing will help check integrity without
-              exposing the original data.
+              In a later phase, hashing will protect passwords without
+              storing them in plain text.
             </p>
           </Card.Content>
         </Card>
