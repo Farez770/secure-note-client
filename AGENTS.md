@@ -40,3 +40,14 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Reuse existing components.
 - Read relevant files only.
 - Keep output and summaries concise.
+
+## Manual Session Authentication (B04)
+
+- The frontend talks to the Express API through `NEXT_PUBLIC_API_URL` from `.env.local` using the Fetch API with `credentials: "include"`.
+- Auth state lives in `src/context/AuthContext.jsx`: the user, loading state, auth actions and the CSRF token.
+- The CSRF token stays in memory only and is restored by `GET /api/auth/me`. Never put it in localStorage.
+- Logout must send `X-CSRF-Token`; if `/me` does not return a CSRF token, report the backend change instead of skipping the header.
+- Dashboard pages are protected by the guard in `src/app/dashboard/layout.jsx`. Do not remove it.
+- Never store passwords, session IDs or tokens in localStorage. Never display password hashes.
+- No JWT, Better Auth or new auth libraries. Sessions are manual httpOnly cookies managed by the backend.
+

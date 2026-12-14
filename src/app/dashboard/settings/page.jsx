@@ -1,4 +1,6 @@
-// Settings page: demo profile, key management and password security information.
+// Settings page: real account profile plus demo key and password information.
+"use client";
+
 import {
   Alert,
   Avatar,
@@ -14,8 +16,7 @@ import {
 } from "lucide-react";
 
 import Button from "@/components/ui/Button";
-
-export const metadata = { title: "Settings" };
+import { getInitials, useAuth } from "@/context/AuthContext";
 
 // Shared card for the RSA and Diffie-Hellman key sections.
 function KeySection({ icon: Icon, title, description, preview, note }) {
@@ -72,6 +73,8 @@ function KeySection({ icon: Icon, title, description, preview, note }) {
 }
 
 export default function SettingsPage() {
+  const { user } = useAuth();
+
   return (
     <section>
       <div className="flex flex-wrap items-center gap-3">
@@ -79,12 +82,12 @@ export default function SettingsPage() {
           Settings
         </h1>
         <Chip size="sm" color="accent" variant="soft">
-          Demo data
+          Account
         </Chip>
       </div>
       <p className="mt-2 max-w-2xl text-base leading-7 text-muted">
-        Review your demo profile and the planned encryption settings. Nothing
-        here is saved to a backend yet.
+        Review your account profile and the planned encryption settings. Key
+        generation is not connected yet.
       </p>
 
       <Alert status="warning" className="mt-4 rounded-xl">
@@ -101,7 +104,7 @@ export default function SettingsPage() {
       </Alert>
 
       <div className="mt-6 space-y-4">
-        {/* Profile details for the demo account. */}
+        {/* Profile details from the signed-in account. */}
         <Card className="rounded-xl">
           <Card.Header>
             <div className="flex items-start gap-3">
@@ -111,7 +114,7 @@ export default function SettingsPage() {
               <div>
                 <Card.Title>Profile</Card.Title>
                 <Card.Description>
-                  Your demo account information.
+                  Your account information.
                 </Card.Description>
               </div>
             </div>
@@ -120,20 +123,20 @@ export default function SettingsPage() {
           <Card.Content>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
               <Avatar size="lg" color="accent" variant="soft">
-                <Avatar.Fallback>AL</Avatar.Fallback>
+                <Avatar.Fallback>{getInitials(user.name)}</Avatar.Fallback>
               </Avatar>
 
               <dl className="grid flex-1 gap-3 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-muted">Name</dt>
                   <dd className="mt-1 font-medium text-foreground">
-                    Ada Lovelace
+                    {user.name}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-muted">Email</dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    ada.lovelace@securenote.demo
+                  <dd className="mt-1 break-all font-medium text-foreground">
+                    {user.email}
                   </dd>
                 </div>
               </dl>

@@ -1,14 +1,16 @@
-// SignupForm: client-side signup form with validation and password strength feedback.
+// SignupForm: connects the signup form to the real authentication API.
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Loader2, UserRoundPlus } from "lucide-react";
 
 import PasswordStrength from "@/components/auth/PasswordStrength";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordInput from "@/components/ui/PasswordInput";
+import { useAuth } from "@/context/AuthContext";
 import {
   validateConfirmPassword,
   validateEmail,
@@ -36,8 +38,12 @@ function getSignupErrors(values) {
 }
 
 export default function SignupForm() {
+  const router = useRouter();
+  const { signup } = useAuth();
+
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleChange(event) {
@@ -49,6 +55,7 @@ export default function SignupForm() {
       [name]: "",
       ...(name === "password" ? { confirmPassword: "" } : {}),
     }));
+    setFormError("");
   }
 
   function handleBlur(event) {
@@ -63,6 +70,7 @@ export default function SignupForm() {
 
     const nextErrors = getSignupErrors(values);
     setErrors(nextErrors);
+    setFormError("");
 
     if (Object.values(nextErrors).some(Boolean)) {
       return;
@@ -70,10 +78,20 @@ export default function SignupForm() {
 
     setIsSubmitting(true);
 
-    // Demo delay: replace this with the real account request in a later phase.
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    const result = await signup({
+      name: values.fullName.trim(),
+      email: values.email.trim().toLowerCase(),
+      password: values.password,
+    });
 
-    setIsSubmitting(false);
+    if (!result.ok) {
+      setFormError(result.error);
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Signup does not log in automatically, so send the user to login.
+    router.replace("/login?registered=1");
   }
 
   return (
@@ -83,6 +101,15 @@ export default function SignupForm() {
       aria-busy={isSubmitting}
       className="space-y-3"
     >
+      {formError ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
+          {formError}
+        </p>
+      ) : null}
+
       <Input
         id="signup-name"
         name="fullName"
@@ -144,7 +171,6 @@ export default function SignupForm() {
         error={errors.confirmPassword}
         disabled={isSubmitting}
       />
-
 
       <Button
         type="submit"

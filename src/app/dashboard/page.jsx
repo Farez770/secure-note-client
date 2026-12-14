@@ -20,10 +20,8 @@ import {
 import NoteFormModal from "@/components/dashboard/NoteFormModal";
 import SecurityMonitor from "@/components/dashboard/SecurityMonitor";
 import Button from "@/components/ui/Button";
+import { useAuth } from "@/context/AuthContext";
 import { useNotes } from "@/context/NotesContext";
-
-// Demo account details shown until authentication is connected.
-const demoUser = { name: "Ada Lovelace" };
 
 // Demo readiness values for the three core cryptography topics.
 const securityChecks = [
@@ -61,6 +59,7 @@ function formatDate(dateValue) {
 }
 
 export default function DashboardPage() {
+  const { user } = useAuth();
   const { notes, shares, createNote } = useNotes();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -103,15 +102,15 @@ export default function DashboardPage() {
 
   return (
     <section>
-      {/* Welcome section with the demo user and quick actions. */}
+      {/* Welcome section with the signed-in user and quick actions. */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-              Welcome back, {demoUser.name}
+              Welcome back, {user.name}
             </h1>
             <Chip size="sm" color="accent" variant="soft">
-              Demo data
+              Signed in
             </Chip>
           </div>
           <p className="mt-2 max-w-2xl text-base leading-7 text-muted">

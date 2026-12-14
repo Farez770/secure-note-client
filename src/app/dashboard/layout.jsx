@@ -1,9 +1,9 @@
-// Dashboard layout: responsive sidebar, header and collapsible security monitor.
+// Dashboard layout: protected workspace, sidebar, header and security monitor.
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Avatar, Button, Chip, Disclosure } from "@heroui/react";
 import {
   Activity,
@@ -11,6 +11,7 @@ import {
   FlaskConical,
   Inbox,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
   Send,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 
 import Logo from "@/components/layout/Logo";
+import { getInitials, useAuth } from "@/context/AuthContext";
 import { useSecurity } from "@/context/SecurityContext";
 import { cn } from "@/utils/cn";
 
@@ -34,9 +36,21 @@ const navigation = [
 
 export default function DashboardLayout({ children }) {
   const pathname = usePathname();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-
+  const router = useRouter();
+  const { user, isLoading, authWarning, logout } = useAuth();
   const { events } = useSecurity();
+
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+
+  // Send visitors to the login page when there is no active session.
+  useEffect(() => {
+    if (!isLoading && !user) {
+      router.replace("/login");
+    }
+  }, [isLoading, user, router]);
+
   const latestEvent = events[0];
 
   const monitorItems = [
@@ -50,6 +64,34 @@ export default function DashboardLayout({ children }) {
   ];
 
   const closeMenu = () => setIsMenuOpen(false);
+
+  // The CSRF token is required, so a failed logout stays on this page.
+  async function handleLogout() {
+    setIsLoggingOut(true);
+    setLogoutError("");
+
+    const result = await logout();
+
+    setIsLoggingOut(false);
+
+    if (result.ok) {
+      router.replace("/login");
+    } else {
+      setLogoutError(result.error);
+    }
+  }
+
+  // Wait for /me before showing private pages.
+  if (isLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="flex items-center gap-2 text-sm font-medium text-muted">
+          <Loader2 size={18} className="animate-spin text-brand" aria-hidden="true" />
+          {isLoading ? "Checking your session..." : "Redirecting to login..."}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -150,19 +192,30 @@ export default function DashboardLayout({ children }) {
         </div>
 
         <div className="shrink-0 border-t border-border p-4">
-          <Link
-            href="/login"
-            onClick={closeMenu}
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-base font-medium text-muted transition-colors hover:bg-surface hover:text-foreground"
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-base font-medium text-muted transition-colors hover:bg-surface hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <LogOut size={18} aria-hidden="true" />
-            Logout
-          </Link>
+            {isLoggingOut ? (
+              <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <LogOut size={18} aria-hidden="true" />
+            )}
+            {isLoggingOut ? "Logging out..." : "Logout"}
+          </button>
+
+          {logoutError ? (
+            <p role="alert" className="mt-2 text-xs leading-5 text-red-600">
+              {logoutError}
+            </p>
+          ) : null}
         </div>
       </aside>
 
       <div className="lg:pl-72">
-        {/* Top header with the demo user menu. */}
+        {/* Top header with the signed-in user. */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6">
           <div className="flex items-center gap-2">
             <Button
@@ -182,16 +235,28 @@ export default function DashboardLayout({ children }) {
 
           <div className="flex items-center gap-3">
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-foreground">
-                Ada Lovelace
+              <p className="max-w-48 truncate text-sm font-semibold text-foreground">
+                {user.name}
               </p>
-              <p className="text-xs text-muted">Demo account</p>
+              <p className="max-w-48 truncate text-xs text-muted">
+                {user.email}
+              </p>
             </div>
             <Avatar size="sm" color="accent" variant="soft">
-              <Avatar.Fallback>AL</Avatar.Fallback>
+              <Avatar.Fallback>{getInitials(user.name)}</Avatar.Fallback>
             </Avatar>
           </div>
         </header>
+
+        {/* Shown only when the backend is missing a required response field. */}
+        {authWarning ? (
+          <div
+            role="alert"
+            className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm leading-6 text-amber-800 sm:px-6"
+          >
+            {authWarning}
+          </div>
+        ) : null}
 
         <main className="p-4 sm:p-6 lg:p-8">{children}</main>
       </div>

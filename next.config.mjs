@@ -3,6 +3,10 @@ const nextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    // Dashboard pages wait for the real session, so skip instant-UI checks.
+    instantInsights: {
+      validationLevel: "manual-warning",
+    },
   },
   cacheComponents: true,
   partialPrefetching: true,

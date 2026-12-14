@@ -1,19 +1,20 @@
-// LoginForm: client-side login form with validation and loading feedback.
+// LoginForm: connects the login form to the real authentication API.
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Loader2 } from "lucide-react";
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordInput from "@/components/ui/PasswordInput";
+import { useAuth } from "@/context/AuthContext";
 import { validateEmail, validatePassword } from "@/lib/validation";
 
 const initialValues = {
   email: "",
   password: "",
-  remember: true,
 };
 
 function getLoginErrors(values) {
@@ -24,18 +25,27 @@ function getLoginErrors(values) {
 }
 
 export default function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { login } = useAuth();
+
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleChange(event) {
-    const { name, value, type, checked } = event.target;
+  // Show a short message after a successful signup redirect.
+  const notice =
+    searchParams.get("registered") === "1"
+      ? "Account created. Please log in."
+      : "";
 
-    setValues((current) => ({
-      ...current,
-      [name]: type === "checkbox" ? checked : value,
-    }));
+  function handleChange(event) {
+    const { name, value } = event.target;
+
+    setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: "" }));
+    setFormError("");
   }
 
   function handleBlur(event) {
@@ -50,6 +60,7 @@ export default function LoginForm() {
 
     const nextErrors = getLoginErrors(values);
     setErrors(nextErrors);
+    setFormError("");
 
     if (Object.values(nextErrors).some(Boolean)) {
       return;
@@ -57,10 +68,19 @@ export default function LoginForm() {
 
     setIsSubmitting(true);
 
-    // Demo delay: replace this with the real auth request in a later phase.
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    const result = await login(
+      values.email.trim().toLowerCase(),
+      values.password,
+    );
 
-    setIsSubmitting(false);
+    if (!result.ok) {
+      setFormError(result.error);
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Keep the spinner visible while the dashboard loads.
+    router.replace("/dashboard");
   }
 
   return (
@@ -70,6 +90,24 @@ export default function LoginForm() {
       aria-busy={isSubmitting}
       className="space-y-4"
     >
+      {notice ? (
+        <p
+          role="status"
+          className="rounded-lg border border-brand-border bg-brand-soft px-3 py-2 text-sm text-brand-strong"
+        >
+          {notice}
+        </p>
+      ) : null}
+
+      {formError ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
+          {formError}
+        </p>
+      ) : null}
+
       <Input
         id="login-email"
         name="email"
@@ -98,19 +136,6 @@ export default function LoginForm() {
         error={errors.password}
         disabled={isSubmitting}
       />
-
-      <label className="inline-flex items-center gap-2 text-sm text-muted">
-        <input
-          type="checkbox"
-          name="remember"
-          checked={values.remember}
-          onChange={handleChange}
-          disabled={isSubmitting}
-          className="size-4 rounded border-border accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-        />
-        Remember me
-      </label>
-
 
       <Button
         type="submit"
