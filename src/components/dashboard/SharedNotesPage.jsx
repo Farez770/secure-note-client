@@ -31,21 +31,16 @@ function formatDate(dateValue) {
 }
 
 export default function SharedNotesPage({ direction }) {
-  const { notes, shares } = useNotes();
+  const { shares } = useNotes();
   const [search, setSearch] = useState("");
   const [viewShare, setViewShare] = useState(null);
 
   const isSent = direction === "sent";
   const searchTerm = search.trim().toLowerCase();
 
-  // Attach the current note details to each simulated share.
+  // Shared notes are demo snapshots, so no API note is required here.
   const pageShares = shares
     .filter((share) => share.direction === direction)
-    .map((share) => ({
-      ...share,
-      note: notes.find((note) => note.id === share.noteId),
-    }))
-    .filter((share) => share.note)
     .sort((a, b) => new Date(b.sharedAt) - new Date(a.sharedAt));
 
   const visibleShares = pageShares.filter((share) => {
@@ -54,8 +49,8 @@ export default function SharedNotesPage({ direction }) {
       : share.senderEmail;
 
     return (
-      share.note.title.toLowerCase().includes(searchTerm) ||
-      share.note.content.toLowerCase().includes(searchTerm) ||
+      share.title.toLowerCase().includes(searchTerm) ||
+      share.content.toLowerCase().includes(searchTerm) ||
       contactEmail.toLowerCase().includes(searchTerm)
     );
   });
@@ -162,7 +157,7 @@ export default function SharedNotesPage({ direction }) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <Card.Title className="text-lg">
-                      {share.note.title}
+                      {share.title}
                     </Card.Title>
                     <Card.Description>
                       {isSent ? "To" : "From"}{" "}
@@ -177,7 +172,7 @@ export default function SharedNotesPage({ direction }) {
 
               <Card.Content>
                 <p className="line-clamp-4 whitespace-pre-line text-sm leading-6 text-muted">
-                  {share.note.content}
+                  {share.content}
                 </p>
               </Card.Content>
 
@@ -214,7 +209,7 @@ export default function SharedNotesPage({ direction }) {
                 <Modal.CloseTrigger />
                 <Modal.Header>
                   <Modal.Heading className="text-lg font-semibold">
-                    {viewShare.note.title}
+                    {viewShare.title}
                   </Modal.Heading>
                   <p className="text-sm text-muted">
                     Shared {formatDate(viewShare.sharedAt)}
@@ -244,7 +239,7 @@ export default function SharedNotesPage({ direction }) {
                   </dl>
 
                   <p className="whitespace-pre-wrap text-sm leading-7 text-foreground">
-                    {viewShare.note.content}
+                    {viewShare.content}
                   </p>
 
                   <Alert status="warning" className="rounded-xl">

@@ -13,8 +13,10 @@ import {
   FlaskConical,
   Inbox,
   KeyRound,
+  Loader2,
   Plus,
   Send,
+  TriangleAlert,
 } from "lucide-react";
 
 import NoteFormModal from "@/components/dashboard/NoteFormModal";
@@ -60,11 +62,19 @@ function formatDate(dateValue) {
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const { notes, shares, createNote } = useNotes();
+  const {
+    notes,
+    shares,
+    isLoadingNotes,
+    notesError,
+    reloadNotes,
+    createNote,
+  } = useNotes();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [formError, setFormError] = useState("");
 
-  const myNotes = notes.filter((note) => note.folder === "mine");
+  const myNotes = notes;
   const sentCount = shares.filter(
     (share) => share.direction === "sent",
   ).length;
@@ -90,12 +100,20 @@ export default function DashboardPage() {
     },
   ];
 
-  const recentNotes = myNotes
+  const recentNotes = [...myNotes]
     .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
     .slice(0, 3);
 
-  function handleCreateNote(values) {
-    createNote(values);
+  async function handleCreateNote(values) {
+    setFormError("");
+
+    const result = await createNote(values);
+
+    if (!result.ok) {
+      setFormError(result.error);
+      return;
+    }
+
     setIsCreateOpen(false);
     setFeedback("Note created and added to My Notes.");
   }
@@ -114,7 +132,7 @@ export default function DashboardPage() {
             </Chip>
           </div>
           <p className="mt-2 max-w-2xl text-base leading-7 text-muted">
-            Here is a quick look at your encrypted notes and security readiness.
+            Here is a quick look at your notes and security readiness.
           </p>
         </div>
 
@@ -159,6 +177,20 @@ export default function DashboardPage() {
         </Alert>
       ) : null}
 
+      {notesError ? (
+        <Alert status="danger" className="mt-4 rounded-xl">
+          <Alert.Indicator>
+            <TriangleAlert size={16} aria-hidden="true" />
+          </Alert.Indicator>
+          <Alert.Content>
+            <Alert.Title>{notesError}</Alert.Title>
+          </Alert.Content>
+          <Button size="sm" variant="ghost" onClick={reloadNotes}>
+            Retry
+          </Button>
+        </Alert>
+      ) : null}
+
       {/* Statistics summary. */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {stats.map(({ label, value, icon: Icon }) => (
@@ -186,13 +218,26 @@ export default function DashboardPage() {
                 </Card.Description>
               </div>
               <Chip size="sm" color="accent" variant="soft">
-                Demo data
+                Your notes
               </Chip>
             </div>
           </Card.Header>
 
           <Card.Content>
-            {recentNotes.length === 0 ? (
+            {isLoadingNotes ? (
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white p-8 text-sm text-muted">
+                <Loader2
+                  size={18}
+                  className="animate-spin text-brand"
+                  aria-hidden="true"
+                />
+                Loading your notes...
+              </div>
+            ) : notesError ? (
+              <p className="rounded-xl border border-border bg-white p-8 text-center text-sm text-muted">
+                Notes could not be loaded. Use Retry above.
+              </p>
+            ) : recentNotes.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-white p-8 text-center">
                 <FileText
                   size={24}
@@ -325,7 +370,11 @@ export default function DashboardPage() {
       {isCreateOpen ? (
         <NoteFormModal
           mode="create"
-          onClose={() => setIsCreateOpen(false)}
+          error={formError}
+          onClose={() => {
+            setIsCreateOpen(false);
+            setFormError("");
+          }}
           onSave={handleCreateNote}
         />
       ) : null}

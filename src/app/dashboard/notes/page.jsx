@@ -1,4 +1,4 @@
-// My Notes page: responsive demo note cards with create, view, edit, delete and search.
+// My Notes page: real account notes with create, view, edit, delete and search.
 "use client";
 
 import { useState } from "react";
@@ -7,11 +7,13 @@ import {
   CheckCircle2,
   Eye,
   FileText,
+  Loader2,
   Pencil,
   Plus,
   SearchX,
   Share2,
   Trash2,
+  TriangleAlert,
 } from "lucide-react";
 
 import NoteFormModal from "@/components/dashboard/NoteFormModal";
@@ -30,7 +32,17 @@ function formatDate(dateValue) {
 }
 
 export default function NotesPage() {
-  const { notes, createNote, updateNote, deleteNote, shareNote } = useNotes();
+  const {
+    notes,
+    isLoadingNotes,
+    notesError,
+    reloadNotes,
+    createNote,
+    updateNote,
+    deleteNote,
+    getNote,
+    shareNote,
+  } = useNotes();
 
   const [search, setSearch] = useState("");
   const [formMode, setFormMode] = useState(null);
@@ -39,9 +51,11 @@ export default function NotesPage() {
   const [shareTarget, setShareTarget] = useState(null);
   const [noteToDelete, setNoteToDelete] = useState(null);
   const [feedback, setFeedback] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [formError, setFormError] = useState("");
 
   const searchTerm = search.trim().toLowerCase();
-  const myNotes = notes.filter((note) => note.folder === "mine");
+  const myNotes = notes;
   const visibleNotes = myNotes
     .filter(
       (note) =>
@@ -52,39 +66,72 @@ export default function NotesPage() {
 
   function openCreate() {
     setEditingNote(null);
+    setFormError("");
     setFormMode("create");
   }
 
   function openEdit(note) {
     setEditingNote(note);
+    setFormError("");
     setFormMode("edit");
   }
 
   function closeForm() {
     setEditingNote(null);
+    setFormError("");
     setFormMode(null);
   }
 
-  function handleSave(values) {
-    if (formMode === "edit" && editingNote) {
-      updateNote(editingNote.id, values);
-      setFeedback("Note updated.");
-    } else {
-      createNote(values);
-      setFeedback("Note created.");
+  async function handleSave(values) {
+    setFormError("");
+
+    const result =
+      formMode === "edit" && editingNote
+        ? await updateNote(editingNote.id, values)
+        : await createNote(values);
+
+    if (!result.ok) {
+      setFormError(result.error);
+      return;
     }
 
+    setFeedback(formMode === "edit" ? "Note updated." : "Note created.");
     closeForm();
   }
 
-  function handleDelete() {
+  async function handleDelete() {
     if (!noteToDelete) {
       return;
     }
 
-    deleteNote(noteToDelete.id);
+    setErrorMessage("");
+
+    const result = await deleteNote(noteToDelete.id);
+
+    if (!result.ok) {
+      setNoteToDelete(null);
+      setErrorMessage(result.error);
+      return;
+    }
+
     setNoteToDelete(null);
     setFeedback("Note deleted.");
+  }
+
+  async function handleView(note) {
+    setErrorMessage("");
+    setViewNote(note);
+
+    const result = await getNote(note.id);
+
+    if (result.ok) {
+      // Only replace the modal content if the same note is still open.
+      setViewNote((currentNote) =>
+        currentNote && currentNote.id === note.id ? result.note : currentNote,
+      );
+    } else if (result.error) {
+      setErrorMessage(result.error);
+    }
   }
 
   function handleShare(noteId, recipientEmail) {
@@ -104,11 +151,11 @@ export default function NotesPage() {
               My Notes
             </h1>
             <Chip size="sm" color="accent" variant="soft">
-              Demo data
+              Saved to your account
             </Chip>
           </div>
           <p className="mt-2 max-w-2xl text-base leading-7 text-muted">
-            Create and manage your notes. Everything stays in memory for now.
+            Create and manage your notes. Changes are saved to your account.
           </p>
         </div>
 
@@ -136,7 +183,39 @@ export default function NotesPage() {
         </Alert>
       ) : null}
 
-      {myNotes.length > 0 ? (
+      {errorMessage ? (
+        <Alert status="danger" className="mt-4 rounded-xl">
+          <Alert.Indicator>
+            <TriangleAlert size={16} aria-hidden="true" />
+          </Alert.Indicator>
+          <Alert.Content>
+            <Alert.Title>{errorMessage}</Alert.Title>
+          </Alert.Content>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setErrorMessage("")}
+          >
+            Dismiss
+          </Button>
+        </Alert>
+      ) : null}
+
+      {notesError ? (
+        <Alert status="danger" className="mt-4 rounded-xl">
+          <Alert.Indicator>
+            <TriangleAlert size={16} aria-hidden="true" />
+          </Alert.Indicator>
+          <Alert.Content>
+            <Alert.Title>{notesError}</Alert.Title>
+          </Alert.Content>
+          <Button size="sm" variant="ghost" onClick={reloadNotes}>
+            Retry
+          </Button>
+        </Alert>
+      ) : null}
+
+      {!isLoadingNotes && !notesError && myNotes.length > 0 ? (
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <SearchField
             value={search}
@@ -156,7 +235,12 @@ export default function NotesPage() {
         </div>
       ) : null}
 
-      {myNotes.length === 0 ? (
+      {isLoadingNotes ? (
+        <div className="mt-6 flex items-center justify-center gap-2 rounded-2xl border border-border bg-surface p-10 text-sm font-medium text-muted">
+          <Loader2 size={18} className="animate-spin text-brand" aria-hidden="true" />
+          Loading your notes...
+        </div>
+      ) : notesError ? null : myNotes.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-dashed border-border bg-surface p-10 text-center">
           <span className="mx-auto flex size-12 items-center justify-center rounded-full border border-brand-border bg-brand-soft text-brand">
             <FileText size={22} aria-hidden="true" />
@@ -212,7 +296,7 @@ export default function NotesPage() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => setViewNote(note)}
+                  onClick={() => handleView(note)}
                 >
                   <Eye size={15} aria-hidden="true" />
                   View
@@ -252,6 +336,7 @@ export default function NotesPage() {
         <NoteFormModal
           mode={formMode}
           note={editingNote}
+          error={formError}
           onClose={closeForm}
           onSave={handleSave}
         />
@@ -333,8 +418,8 @@ export default function NotesPage() {
 
                 <Modal.Body>
                   <p>
-                    “{noteToDelete.title}” will be removed from this demo. This
-                    action cannot be undone.
+                    “{noteToDelete.title}” will be deleted from your account.
+                    This action cannot be undone.
                   </p>
                 </Modal.Body>
 

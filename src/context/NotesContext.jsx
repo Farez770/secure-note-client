@@ -1,19 +1,25 @@
-// NotesContext: keeps temporary demo notes and simulated shares in shared React state.
+// NotesContext: real personal notes from the API plus simulated demo shares.
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+
+import {
+  apiRequest,
+  getErrorMessage,
+  useAuth,
+} from "@/context/AuthContext";
 
 const NotesContext = createContext(null);
 
-// Demo account email until authentication is connected.
-const demoEmail = "ada.lovelace@securenote.demo";
-
-// Simulated shares used by the Sent and Received pages.
+// Simulated share snapshots stay as labeled demo data on the Sent/Received pages.
 const initialShares = [
   {
     id: "share-1",
-    noteId: "note-6",
-    senderEmail: demoEmail,
+    noteId: "demo-6",
+    title: "Welcome pack for the team",
+    content:
+      "A short welcome note with links to the security guide and the first-week checklist.",
+    senderEmail: "ada.lovelace@securenote.demo",
     recipientEmail: "team@securenote.demo",
     sharedAt: "2026-12-02T11:05:00.000Z",
     status: "Pending encryption",
@@ -21,8 +27,11 @@ const initialShares = [
   },
   {
     id: "share-2",
-    noteId: "note-7",
-    senderEmail: demoEmail,
+    noteId: "demo-7",
+    title: "Meeting notes for review",
+    content:
+      "Shared notes from the project kickoff, including owners and the next review date.",
+    senderEmail: "ada.lovelace@securenote.demo",
     recipientEmail: "marcus@securenote.demo",
     sharedAt: "2026-12-04T09:25:00.000Z",
     status: "Pending encryption",
@@ -30,161 +39,271 @@ const initialShares = [
   },
   {
     id: "share-3",
-    noteId: "note-8",
+    noteId: "demo-8",
+    title: "Security checklist from Priya",
+    content:
+      "Received checklist covering demo key handling, backup reminders and a final integrity check.",
     senderEmail: "priya@securenote.demo",
-    recipientEmail: demoEmail,
+    recipientEmail: "ada.lovelace@securenote.demo",
     sharedAt: "2026-12-06T12:15:00.000Z",
     status: "Pending encryption",
     direction: "received",
   },
   {
     id: "share-4",
-    noteId: "note-9",
+    noteId: "demo-9",
+    title: "Shared design notes",
+    content:
+      "Design notes for the dashboard cards and modal layouts, sent over for a quick review.",
     senderEmail: "marcus@securenote.demo",
-    recipientEmail: demoEmail,
+    recipientEmail: "ada.lovelace@securenote.demo",
     sharedAt: "2026-12-08T10:40:00.000Z",
     status: "Pending encryption",
     direction: "received",
   },
 ];
 
-// Demo notes use "mine" for My Notes, plus a few sent and received samples.
-const initialNotes = [
-  {
-    id: "note-1",
-    title: "Q3 encryption checklist",
-    content:
-      "Rotate the RSA keys, verify the SHA-256 digests and review the sharing list before Friday.\n\nRemember to record the demo key fingerprints in the security log.",
-    createdAt: "2026-12-01T09:15:00.000Z",
-    updatedAt: "2026-12-11T08:30:00.000Z",
-    folder: "mine",
-  },
-  {
-    id: "note-2",
-    title: "Shared session key notes",
-    content:
-      "Steps for the Diffie-Hellman key exchange we discussed during the design review.\n\n1. Agree on a prime number and generator.\n2. Exchange public values.\n3. Derive the shared secret.",
-    createdAt: "2026-12-03T14:10:00.000Z",
-    updatedAt: "2026-12-10T16:45:00.000Z",
-    folder: "mine",
-  },
-  {
-    id: "note-3",
-    title: "Team security sync",
-    content:
-      "Action items from the weekly security meeting, including key backup reminders and a review of the note sharing permissions.",
-    createdAt: "2026-12-05T10:00:00.000Z",
-    updatedAt: "2026-12-09T11:20:00.000Z",
-    folder: "mine",
-  },
-  {
-    id: "note-4",
-    title: "Password rotation plan",
-    content:
-      "Draft a simple rotation schedule for demo accounts. Test the new passwords against the strength checklist before updating the shared sheet.",
-    createdAt: "2026-12-06T13:30:00.000Z",
-    updatedAt: "2026-12-08T09:05:00.000Z",
-    folder: "mine",
-  },
-  {
-    id: "note-5",
-    title: "Encryption demo outline",
-    content:
-      "Outline for the next demo: show a plain note, encrypt it with the demo key, then compare the SHA-256 digest before and after editing.",
-    createdAt: "2026-12-07T08:45:00.000Z",
-    updatedAt: "2026-12-07T15:40:00.000Z",
-    folder: "mine",
-  },
-  {
-    id: "note-6",
-    title: "Welcome pack for the team",
-    content:
-      "A short welcome note with links to the security guide and the first-week checklist.",
-    createdAt: "2026-12-02T11:00:00.000Z",
-    updatedAt: "2026-12-02T11:00:00.000Z",
-    folder: "sent",
-  },
-  {
-    id: "note-7",
-    title: "Meeting notes for review",
-    content:
-      "Shared notes from the project kickoff, including owners and the next review date.",
-    createdAt: "2026-12-04T09:20:00.000Z",
-    updatedAt: "2026-12-04T09:20:00.000Z",
-    folder: "sent",
-  },
-  {
-    id: "note-8",
-    title: "Security checklist from Priya",
-    content:
-      "Received checklist covering demo key handling, backup reminders and a final integrity check.",
-    createdAt: "2026-12-06T12:10:00.000Z",
-    updatedAt: "2026-12-06T12:10:00.000Z",
-    folder: "received",
-  },
-  {
-    id: "note-9",
-    title: "Shared design notes",
-    content:
-      "Design notes for the dashboard cards and modal layouts, sent over for a quick review.",
-    createdAt: "2026-12-08T10:35:00.000Z",
-    updatedAt: "2026-12-08T10:35:00.000Z",
-    folder: "received",
-  },
-];
-
 export function NotesProvider({ children }) {
-  const [notes, setNotes] = useState(initialNotes);
+  const { user, getCsrfToken, expireSession } = useAuth();
+
+  // Personal notes are real API data. Shares stay as demo data for now.
+  const [notes, setNotes] = useState([]);
   const [shares, setShares] = useState(initialShares);
+  const [isLoadingNotes, setIsLoadingNotes] = useState(false);
+  const [notesError, setNotesError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  function createNote({ title, content }) {
-    const now = new Date().toISOString();
+  // Load the signed-in user's notes and clear them when the account changes.
+  useEffect(() => {
+    let isActive = true;
 
-    setNotes((currentNotes) => [
-      {
-        id: `note-${Date.now()}`,
-        title,
-        content,
-        createdAt: now,
-        updatedAt: now,
-        folder: "mine",
-      },
-      ...currentNotes,
-    ]);
+    async function loadNotes() {
+      // Start clean so the previous account's notes never stay visible.
+      setNotes([]);
+      setNotesError("");
+
+      if (!user) {
+        setIsLoadingNotes(false);
+        return;
+      }
+
+      setIsLoadingNotes(true);
+
+      try {
+        const { response, data } = await apiRequest("/api/notes");
+
+        if (!isActive) {
+          return;
+        }
+
+        if (response.status === 401) {
+          expireSession();
+          setNotesError("Your session expired. Please log in again.");
+          return;
+        }
+
+        if (!response.ok) {
+          setNotesError(getErrorMessage(data, "Unable to load notes."));
+          return;
+        }
+
+        setNotes(Array.isArray(data.notes) ? data.notes : []);
+      } catch {
+        if (isActive) {
+          setNotesError(
+            "Cannot reach the server. Please check that the API is running.",
+          );
+        }
+      } finally {
+        if (isActive) {
+          setIsLoadingNotes(false);
+        }
+      }
+    }
+
+    loadNotes();
+
+    return () => {
+      isActive = false;
+    };
+  }, [user, refreshKey, expireSession]);
+
+  function reloadNotes() {
+    setRefreshKey((currentKey) => currentKey + 1);
   }
 
-  function updateNote(id, { title, content }) {
-    setNotes((currentNotes) =>
-      currentNotes.map((note) =>
-        note.id === id
-          ? {
-              ...note,
-              title,
-              content,
-              updatedAt: new Date().toISOString(),
-            }
-          : note,
-      ),
-    );
+  async function createNote({ title, content }) {
+    const csrfToken = getCsrfToken();
+
+    if (!csrfToken) {
+      return {
+        ok: false,
+        error: "Your session is missing a CSRF token. Please reload the page.",
+      };
+    }
+
+    try {
+      const { response, data } = await apiRequest("/api/notes", {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({ title, content }),
+      });
+
+      if (response.status === 401) {
+        expireSession();
+        return { ok: false, error: "Your session expired. Please log in again." };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: getErrorMessage(data, "Unable to create the note."),
+        };
+      }
+
+      if (!data.note) {
+        return { ok: false, error: "The API did not return the new note." };
+      }
+
+      setNotes((currentNotes) => [data.note, ...currentNotes]);
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: "Cannot reach the server. Please check that the API is running.",
+      };
+    }
   }
 
-  function deleteNote(id) {
-    setNotes((currentNotes) =>
-      currentNotes.filter((note) => note.id !== id),
-    );
-    // Also remove simulated shares so no links point to a deleted note.
-    setShares((currentShares) =>
-      currentShares.filter((share) => share.noteId !== id),
-    );
+  async function updateNote(id, { title, content }) {
+    const csrfToken = getCsrfToken();
+
+    if (!csrfToken) {
+      return {
+        ok: false,
+        error: "Your session is missing a CSRF token. Please reload the page.",
+      };
+    }
+
+    try {
+      const { response, data } = await apiRequest(`/api/notes/${id}`, {
+        method: "PATCH",
+        headers: { "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({ title, content }),
+      });
+
+      if (response.status === 401) {
+        expireSession();
+        return { ok: false, error: "Your session expired. Please log in again." };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: getErrorMessage(data, "Unable to update the note."),
+        };
+      }
+
+      if (!data.note) {
+        return { ok: false, error: "The API did not return the updated note." };
+      }
+
+      setNotes((currentNotes) =>
+        currentNotes.map((note) => (note.id === id ? data.note : note)),
+      );
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: "Cannot reach the server. Please check that the API is running.",
+      };
+    }
+  }
+
+  async function deleteNote(id) {
+    const csrfToken = getCsrfToken();
+
+    if (!csrfToken) {
+      return {
+        ok: false,
+        error: "Your session is missing a CSRF token. Please reload the page.",
+      };
+    }
+
+    try {
+      const { response, data } = await apiRequest(`/api/notes/${id}`, {
+        method: "DELETE",
+        headers: { "X-CSRF-Token": csrfToken },
+      });
+
+      if (response.status === 401) {
+        expireSession();
+        return { ok: false, error: "Your session expired. Please log in again." };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: getErrorMessage(data, "Unable to delete the note."),
+        };
+      }
+
+      setNotes((currentNotes) =>
+        currentNotes.filter((note) => note.id !== id),
+      );
+      setShares((currentShares) =>
+        currentShares.filter((share) => share.noteId !== id),
+      );
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: "Cannot reach the server. Please check that the API is running.",
+      };
+    }
+  }
+
+  // Fetch one fresh note for the view modal.
+  async function getNote(id) {
+    try {
+      const { response, data } = await apiRequest(`/api/notes/${id}`);
+
+      if (response.status === 401) {
+        expireSession();
+        return { ok: false, error: "Your session expired. Please log in again." };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: getErrorMessage(data, "Unable to load the note."),
+        };
+      }
+
+      if (!data.note) {
+        return { ok: false, error: "The API did not return the note." };
+      }
+
+      return { ok: true, note: data.note };
+    } catch {
+      return {
+        ok: false,
+        error: "Cannot reach the server. Please check that the API is running.",
+      };
+    }
   }
 
   // Adds a simulated sent share. No email is sent and nothing is encrypted yet.
   function shareNote(noteId, recipientEmail) {
+    const note = notes.find((item) => item.id === noteId);
+
     setShares((currentShares) => [
       {
         id: `share-${Date.now()}`,
         noteId,
-        senderEmail: demoEmail,
+        title: note ? note.title : "Demo note",
+        content: note ? note.content : "",
+        senderEmail: user?.email || "ada.lovelace@securenote.demo",
         recipientEmail,
         sharedAt: new Date().toISOString(),
         status: "Pending encryption",
@@ -196,7 +315,18 @@ export function NotesProvider({ children }) {
 
   return (
     <NotesContext.Provider
-      value={{ notes, shares, createNote, updateNote, deleteNote, shareNote }}
+      value={{
+        notes,
+        shares,
+        isLoadingNotes,
+        notesError,
+        reloadNotes,
+        createNote,
+        updateNote,
+        deleteNote,
+        getNote,
+        shareNote,
+      }}
     >
       {children}
     </NotesContext.Provider>

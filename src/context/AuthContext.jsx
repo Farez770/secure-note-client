@@ -9,7 +9,7 @@ const AuthContext = createContext(null);
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 // Small helper that always sends the session cookie.
-async function apiRequest(path, options = {}) {
+export async function apiRequest(path, options = {}) {
   const response = await fetch(`${apiUrl}${path}`, {
     ...options,
     credentials: "include",
@@ -25,7 +25,7 @@ async function apiRequest(path, options = {}) {
 }
 
 // Turn API error bodies into one short message for the forms.
-function getErrorMessage(data, fallback) {
+export function getErrorMessage(data, fallback) {
   if (data && Array.isArray(data.errors) && data.errors.length > 0) {
     return data.errors.join(" ");
   }
@@ -194,7 +194,28 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const value = { user, isLoading, authWarning, signup, login, logout };
+  // Called when the API says the session is no longer valid.
+  function expireSession() {
+    setUser(null);
+    csrfTokenRef.current = "";
+    setAuthWarning("Your session expired. Please log in again.");
+  }
+
+  // Return the CSRF token when a request needs it. It stays in memory only.
+  function getCsrfToken() {
+    return csrfTokenRef.current;
+  }
+
+  const value = {
+    user,
+    isLoading,
+    authWarning,
+    getCsrfToken,
+    signup,
+    login,
+    logout,
+    expireSession,
+  };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
