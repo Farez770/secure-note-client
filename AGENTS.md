@@ -65,11 +65,15 @@ src/
   counts. All notes/shares are demo data in memory.
 - Security Monitor with demo events for Hashing, RSA and Diffie-Hellman.
 - Security Lab tabs for Hashing, RSA and Diffie-Hellman; results are not faked
-  and unimplemented actions are disabled.
+  and unimplemented actions are disabled. Classical Diffie-Hellman remains
+  Security-Lab-only (no dashboard key-management flow).
 - Real RSA key management in Settings: loads the public key, warns before
   one-time key generation, downloads the private key as a `.pem`, retries that
   download while the key is in memory, and shows, copies and dates the public
   key. Generation is disabled when a key already exists.
+- Real note sharing: Share modal validates recipient/self/size, sends
+  `POST /api/notes/:id/share`, and Sent Notes loads encrypted snapshots from
+  `GET /api/shared-notes/sent`. Received Notes remain demo data until B09.3.
 
 ## Completed phases
 
@@ -81,6 +85,7 @@ src/
 | 10 | Final UI review, cleanup, demo labels |
 | B04 | Real frontend auth integration |
 | B07.3 | Real RSA key management in Settings |
+| B09.2 | Real note sharing and sent-notes frontend integration |
 
 ## Backend API endpoints
 
@@ -93,6 +98,14 @@ src/
   `404` when the account has no key.
 - `POST /api/rsa/generate-keys` — requires a session, trusted origin and
   `X-CSRF-Token`; returns the private key once (`201`); `409` if keys exist.
+- `POST /api/notes/:id/share` — requires session, trusted origin and
+  `X-CSRF-Token`; body `{ recipientEmail }`; encrypts the note JSON snapshot
+  with the recipient RSA public key; returns `201 { message, sharedNote }`.
+  Rejects invalid/self recipient, missing recipient key, and oversize JSON.
+- `GET /api/shared-notes/sent` — requires session; returns
+  `{ sharedNotes: [...] }` with `id, noteId, senderId, senderName, senderEmail,
+  recipientId, recipientName, recipientEmail, encryptedContent, algorithm,
+  createdAt`.
 - Login is rate-limited (5 failed attempts per 15 minutes, then `429`).
 
 ## Database collections
@@ -100,7 +113,7 @@ src/
 - `users` — name, email, bcrypt password hash, optional RSA public key and
   creation date, createdAt. Private keys are never stored.
 - `notes` — reserved for the notes API.
-- `sharedNotes` — reserved for the sharing API.
+- `sharedNotes` — encrypted shared-note snapshots and sharing metadata.
 - `sessions` — connect-mongo session store.
 
 ## Authentication and security rules
@@ -135,9 +148,10 @@ src/
 
 ## Current status and next phase
 
-- Current: B07.3 RSA key management is complete. `npm run lint` and
-  `npm run build` pass with 12 static routes.
-- Next: B08 Classical Diffie-Hellman.
+- Current: B09.2 send-note frontend integration is complete. `npm run lint`
+  and `npm run build` pass with 12 static routes.
+- Next: B09.3 Received Notes and Decryption. Keep DH as a Security-Lab-only
+  simulation (no DH dashboard/key-management flow).
 
 ## B04 phase record
 
@@ -172,6 +186,46 @@ src/
   `npm run build` pass with 12 static routes.
 - Blockers: none.
 - Next: B08 Classical Diffie-Hellman.
+
+## B09.1 phase record (backend API contracts)
+
+- Backend APIs (no frontend changes in this record):
+  - `POST /api/notes/:id/share` body `{ recipientEmail }`; success `201`
+    `{ message, sharedNote }` with sharing metadata (no plaintext snapshot).
+  - `GET /api/shared-notes/sent` success `200` `{ sharedNotes: [...] }`; each
+    record includes `id, noteId, senderId, senderName, senderEmail,
+    recipientId, recipientName, recipientEmail, encryptedContent, algorithm,
+    createdAt`.
+
+## B09.2 phase record
+
+- Changed: `src/context/NotesContext.jsx`,
+  `src/components/dashboard/ShareNoteModal.jsx`,
+  `src/app/dashboard/notes/page.jsx`,
+  `src/components/dashboard/SharedNotesPage.jsx`,
+  `src/app/dashboard/sent/page.jsx`, `src/app/dashboard/received/page.jsx`,
+  `src/app/dashboard/page.jsx`, `AGENTS.md`.
+- Features: Share modal now validates email, blocks self-sharing, computes JSON
+  UTF-8 payload bytes with `TextEncoder` (190-byte limit, disabled when over),
+  calls real share API with session+CSRF, shows loading/API errors, prevents
+  double submit, and refreshes sent notes/count on success. Sent Notes loads
+  real encrypted snapshots (recipient/date/algorithm/ciphertext view), with
+  search/loading/empty/error states and no plaintext/title invention or
+  decryption. Dashboard sent count uses real sent-note data. Notes CRUD kept;
+  received notes remain labeled demo data for B09.3.
+- Tests: API (disposable accounts) — successful share 201, unknown recipient 404,
+  recipient without RSA key 400, self-share 400, invalid email 400, oversized
+  JSON 400, Unicode `ééééééééé` payload 191 bytes blocked (190 accepted), sent
+  notes persisted after reload, original note edit/delete did not remove sent
+  snapshot, account isolation (recipient sent list empty). Headless Edge: share
+  success, sent-note count 0→1, sent page shows ciphertext/algorithm/recipient,
+  search/refresh kept state, logout cleared account state. `npm run lint` and
+  `npm run build` pass (12 static routes).
+- Blockers: browser automation could not click HeroUI modal controls in one
+  headless run (React handler limitation); the same flow was verified via real
+  API + UI-state checks. Received notes still demo-only until B09.3.
+- Next: B09.3 Received Notes and Decryption. Keep DH as a Security-Lab-only
+  simulation.
 
 ## Maintenance rule
 

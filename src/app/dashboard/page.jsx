@@ -1,4 +1,4 @@
-// Dashboard overview: demo welcome, statistics, quick actions, recent notes and security status.
+// Dashboard overview: welcome, statistics, quick actions, recent notes and security status.
 "use client";
 
 import { useState } from "react";
@@ -65,9 +65,13 @@ export default function DashboardPage() {
   const {
     notes,
     shares,
+    sentNotes,
     isLoadingNotes,
     notesError,
+    isLoadingSentNotes,
+    sentNotesError,
     reloadNotes,
+    reloadSentNotes,
     createNote,
   } = useNotes();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -75,9 +79,7 @@ export default function DashboardPage() {
   const [formError, setFormError] = useState("");
 
   const myNotes = notes;
-  const sentCount = shares.filter(
-    (share) => share.direction === "sent",
-  ).length;
+  const sentCount = sentNotes.length;
   const receivedCount = shares.filter(
     (share) => share.direction === "received",
   ).length;
@@ -87,16 +89,19 @@ export default function DashboardPage() {
       label: "Total Notes",
       value: notes.length,
       icon: FileText,
+      note: "From your account",
     },
     {
       label: "Sent Notes",
       value: sentCount,
       icon: Send,
+      note: "Encrypted snapshots",
     },
     {
       label: "Received Notes",
       value: receivedCount,
       icon: Inbox,
+      note: "Demo data",
     },
   ];
 
@@ -191,17 +196,36 @@ export default function DashboardPage() {
         </Alert>
       ) : null}
 
+      {sentNotesError ? (
+        <Alert status="danger" className="mt-4 rounded-xl">
+          <Alert.Indicator>
+            <TriangleAlert size={16} aria-hidden="true" />
+          </Alert.Indicator>
+          <Alert.Content>
+            <Alert.Title>{sentNotesError}</Alert.Title>
+          </Alert.Content>
+          <Button size="sm" variant="ghost" onClick={reloadSentNotes}>
+            Retry
+          </Button>
+        </Alert>
+      ) : null}
+
       {/* Statistics summary. */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {stats.map(({ label, value, icon: Icon }) => (
+        {stats.map(({ label, value, icon: Icon, note }) => (
           <Card key={label} className="rounded-xl">
             <Card.Header>
               <span className="flex size-10 items-center justify-center rounded-lg border border-brand-border bg-brand-soft text-brand">
                 <Icon size={18} aria-hidden="true" />
               </span>
-              <Card.Title className="mt-3 text-3xl">{value}</Card.Title>
+              <Card.Title className="mt-3 text-3xl">
+                {label === "Sent Notes" && isLoadingSentNotes ? "..." : value}
+              </Card.Title>
               <Card.Description>{label}</Card.Description>
             </Card.Header>
+            <Card.Content>
+              <p className="text-xs text-muted">{note}</p>
+            </Card.Content>
           </Card>
         ))}
       </div>

@@ -134,12 +134,17 @@ export default function NotesPage() {
     }
   }
 
-  function handleShare(noteId, recipientEmail) {
-    shareNote(noteId, recipientEmail);
-    setShareTarget(null);
-    setFeedback(
-      `Sharing with ${recipientEmail} is simulated. Encryption is pending.`,
-    );
+  async function handleShare(noteId, recipientEmail) {
+    setErrorMessage("");
+
+    const result = await shareNote(noteId, recipientEmail);
+
+    if (!result.ok) {
+      return result;
+    }
+
+    setFeedback(`Note shared securely with ${recipientEmail}.`);
+    return result;
   }
 
   return (

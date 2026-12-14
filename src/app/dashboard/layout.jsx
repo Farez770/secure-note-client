@@ -45,11 +45,12 @@ export default function DashboardLayout({ children }) {
   const [logoutError, setLogoutError] = useState("");
 
   // Send visitors to the login page when there is no active session.
+  // Skip this during logout so we can send the user to the home page instead.
   useEffect(() => {
-    if (!isLoading && !user) {
+    if (!isLoading && !user && !isLoggingOut) {
       router.replace("/login");
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, user, isLoggingOut, router]);
 
   const latestEvent = events[0];
 
@@ -72,11 +73,10 @@ export default function DashboardLayout({ children }) {
 
     const result = await logout();
 
-    setIsLoggingOut(false);
-
     if (result.ok) {
-      router.replace("/login");
+      router.replace("/");
     } else {
+      setIsLoggingOut(false);
       setLogoutError(result.error);
     }
   }
