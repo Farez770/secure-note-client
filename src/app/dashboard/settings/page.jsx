@@ -29,9 +29,11 @@ import {
   getInitials,
   useAuth,
 } from "@/context/AuthContext";
+import { useSecurity } from "@/context/SecurityContext";
 
 export default function SettingsPage() {
   const { user, getCsrfToken: readCsrfToken, expireSession } = useAuth();
+  const { refreshActivities } = useSecurity();
 
   const [keyInfo, setKeyInfo] = useState(null);
   const [isKeyLoading, setIsKeyLoading] = useState(true);
@@ -167,6 +169,8 @@ export default function SettingsPage() {
 
       if (!response.ok) {
         setKeyError(getErrorMessage(data, "Could not generate RSA keys."));
+        // A failed key generation may also be recorded by the API.
+        refreshActivities();
         return;
       }
 
@@ -177,6 +181,8 @@ export default function SettingsPage() {
       });
       setPrivateKeyState({ ownerId: user.id, value: data.privateKey });
       downloadPrivateKey(data.privateKey);
+      // Key generation records a new RSA activity.
+      refreshActivities();
     } catch {
       setKeyError(
         "Cannot reach the server. Please check that the API is running.",

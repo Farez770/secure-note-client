@@ -21,8 +21,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Purpose
 
 SecureNote is a secure note management and private sharing demo. The frontend
-now has real manual session authentication; notes, sharing and the Security Lab
-are still in-memory or UI-only demos.
+has real manual session authentication, real note CRUD/sharing, real security
+activity, and real Security Lab demonstrations; received notes remain demo data.
 
 ## Technology stack
 
@@ -61,12 +61,21 @@ src/
   dashboard page.
 - Logout with the required `X-CSRF-Token` header; CSRF token kept in memory.
 - Real user name, email and initials in the header, dashboard and settings.
-- Notes CRUD with search, simulated sharing, Sent/Received views and dashboard
-  counts. All notes/shares are demo data in memory.
-- Security Monitor with demo events for Hashing, RSA and Diffie-Hellman.
-- Security Lab tabs for Hashing, RSA and Diffie-Hellman; results are not faked
-  and unimplemented actions are disabled. Classical Diffie-Hellman remains
-  Security-Lab-only (no dashboard key-management flow).
+- Real notes CRUD with search and dashboard counts through the notes API.
+- Security Monitor with real account activity from
+  `GET /api/security/activities`: algorithm filters, operation labels, duration,
+  status, refresh, retry and confirmed clear history through
+  `DELETE /api/security/activities`.
+- Security Lab with real API demonstrations:
+  - Hashing: bcrypt sample-password hashing and verification with measured
+    durations, byte limits, reset and beginner explanations.
+  - RSA: temporary demo key generation, hidden-by-default private key reveal,
+    Base64 encryption/decryption, 190-byte message limit and stale-result
+    clearing.
+  - Diffie-Hellman: real modp14/2048-bit demonstration with encoded group
+    values, public keys, optional private-value reveal, matches and durations.
+  - Every attempt refreshes the activity monitor; no lab results are faked and
+    account RSA keys are never modified.
 - Real RSA key management in Settings: loads the public key, warns before
   one-time key generation, downloads the private key as a `.pem`, retries that
   download while the key is in memory, and shows, copies and dates the public
@@ -86,6 +95,8 @@ src/
 | B04 | Real frontend auth integration |
 | B07.3 | Real RSA key management in Settings |
 | B09.2 | Real note sharing and sent-notes frontend integration |
+| B10.2 | Real security activity monitor, filters and clear history |
+| B11.2 | Real Security Lab hashing, RSA and DH frontend integration |
 
 ## Backend API endpoints
 
@@ -106,14 +117,34 @@ src/
   `{ sharedNotes: [...] }` with `id, noteId, senderId, senderName, senderEmail,
   recipientId, recipientName, recipientEmail, encryptedContent, algorithm,
   createdAt`.
+- `GET /api/security/activities` — requires session; returns
+  `{ activities: [...] }` with `id, algorithm, operation, duration, status,
+  createdAt`, newest first and limited to the latest 100.
+- `DELETE /api/security/activities` — requires session, trusted origin and
+  `X-CSRF-Token`; deletes only the current user's activities; returns
+  `{ message, deletedCount }`.
+- `POST /api/lab/hashing/hash` — session + CSRF; body `{ password }` (max 72
+  UTF-8 bytes); returns `{ hash, duration }`.
+- `POST /api/lab/hashing/verify` — session + CSRF; body `{ password, hash }`;
+  returns `{ matched, duration }` and records success/failure.
+- `POST /api/lab/rsa/generate-keys` — session + CSRF; returns temporary
+  `{ publicKey, privateKey, duration }` without touching account keys.
+- `POST /api/lab/rsa/encrypt` — session + CSRF; body `{ message, publicKey }`
+  (max 190 UTF-8 bytes); returns `{ ciphertext, duration }`.
+- `POST /api/lab/rsa/decrypt` — session + CSRF; body `{ ciphertext, privateKey }`;
+  returns `{ decryptedMessage, duration }`.
+- `POST /api/lab/dh/demonstrate` — session + CSRF; returns modp14 group values,
+  temporary Alice/Bob keys and secrets, `secretsMatch` and `durations`.
+- Lab endpoints are rate-limited to 30 requests per minute per account.
 - Login is rate-limited (5 failed attempts per 15 minutes, then `429`).
 
 ## Database collections
 
 - `users` — name, email, bcrypt password hash, optional RSA public key and
   creation date, createdAt. Private keys are never stored.
-- `notes` — reserved for the notes API.
+- `notes` — personal notes owned by each user.
 - `sharedNotes` — encrypted shared-note snapshots and sharing metadata.
+- `securityActivities` — per-user bcrypt/RSA operation records (no secrets).
 - `sessions` — connect-mongo session store.
 
 ## Authentication and security rules
@@ -129,6 +160,13 @@ src/
   for a retry download, and never rendered as page text, logged or saved to
   browser storage. It disappears on unmount, logout or account change.
 - Never regenerate or rotate RSA keys in the client; let the API answer `409`.
+- Security activity is read from the API only. Never create activities, fake
+  durations or fabricate DH events in the frontend, and never send a `userId`
+  with activity requests.
+- Keep activity state in memory only; clear it on logout or account change and
+  ignore stale responses from a previous account.
+- `DELETE /api/security/activities` must send `X-CSRF-Token` and keep the UI
+  unchanged when the API returns an error.
 - Server secrets belong in the backend `.env` only (`PORT`, `MONGODB_URI`,
   `DB_NAME`, `CLIENT_URL`, `SESSION_SECRET`). Never commit real values.
 - Only these three algorithms are featured: Hashing (password security), RSA
@@ -148,10 +186,12 @@ src/
 
 ## Current status and next phase
 
-- Current: B09.2 send-note frontend integration is complete. `npm run lint`
-  and `npm run build` pass with 12 static routes.
+- Current: B10.2 security activity monitor frontend integration is complete.
+  `npm run lint` and `npm run build` pass with 12 static routes.
 - Next: B09.3 Received Notes and Decryption. Keep DH as a Security-Lab-only
-  simulation (no DH dashboard/key-management flow).
+  simulation (no DH dashboard/key-management flow). When B09.3 calls the
+  decrypt API, it must call `refreshActivities()` after every decryption
+  attempt, including failures, so `decrypt-note` activities appear.
 
 ## B04 phase record
 
@@ -226,6 +266,38 @@ src/
   API + UI-state checks. Received notes still demo-only until B09.3.
 - Next: B09.3 Received Notes and Decryption. Keep DH as a Security-Lab-only
   simulation.
+
+## B10.2 phase record
+
+- Changed: `src/context/SecurityContext.jsx`,
+  `src/components/dashboard/SecurityMonitor.jsx`,
+  `src/app/dashboard/layout.jsx`, `src/context/NotesContext.jsx`,
+  `src/app/dashboard/settings/page.jsx`, `src/context/AppProviders.jsx`,
+  `AGENTS.md`.
+- Features: replaced demo events with `GET /api/security/activities`; loading,
+  empty, error and retry states; newest-first list; All/Hashing/RSA/DH filters
+  with `bcrypt` mapped to Hashing; readable operation labels with a safe
+  fallback for future operations; measured duration in ms and real success or
+  failed status; manual refresh. Sidebar shows the real recent count, latest
+  operation, algorithm, UTC time and status with a proper empty state and the
+  existing full-history link. Clear History asks for confirmation, sends
+  session credentials and `X-CSRF-Token` through `DELETE`, shows loading,
+  prevents double submit, refreshes after success and keeps the list on error.
+  Activities load after login, clear on logout/account change, ignore stale
+  responses and reuse session expiry. Sharing and RSA key generation refresh
+  activities after success or recorded API failure. `SecurityProvider` now sits
+  above `NotesProvider` so sharing can trigger a refresh.
+- Not changed: received notes and decryption remain pending for B09.3. No
+  backend, DH, WebSocket, Security Lab or storage changes.
+- Tests: API (disposable accounts) 29/29 passed — activities after login,
+  newest first, bcrypt/verify/hash records, complete fields, RSA generation,
+  note sharing record, clear without CSRF `403`, clear with CSRF `200`,
+  isolation between accounts, logout `401` and new activity after re-login.
+  `npm run lint` and `npm run build` pass (12 static routes).
+- Blockers: none. UI states were verified by code review and build; no browser
+  automation was available.
+- Next: B09.3 Received Notes and Decryption. B09.3 must call
+  `refreshActivities()` after every decrypt attempt once integrated.
 
 ## Maintenance rule
 

@@ -22,7 +22,10 @@ import {
 
 import Logo from "@/components/layout/Logo";
 import { getInitials, useAuth } from "@/context/AuthContext";
-import { useSecurity } from "@/context/SecurityContext";
+import {
+  getOperationLabel,
+  useSecurity,
+} from "@/context/SecurityContext";
 import { cn } from "@/utils/cn";
 
 const navigation = [
@@ -34,11 +37,44 @@ const navigation = [
   { label: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
+// Short labels for the sidebar security summary.
+function getAlgorithmLabel(algorithm) {
+  return algorithm === "bcrypt" ? "Hashing" : algorithm || "—";
+}
+
+function getStatusLabel(status) {
+  if (!status) {
+    return "—";
+  }
+
+  return status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+// Compact UTC time for the sidebar.
+function formatMonitorTime(timestamp) {
+  if (!timestamp) {
+    return "—";
+  }
+
+  return new Date(timestamp).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
 export default function DashboardLayout({ children }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isLoading, authWarning, logout } = useAuth();
-  const { events } = useSecurity();
+  const {
+    activities,
+    isLoadingActivities,
+    activitiesError,
+    refreshActivities,
+  } = useSecurity();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -52,16 +88,32 @@ export default function DashboardLayout({ children }) {
     }
   }, [isLoading, user, isLoggingOut, router]);
 
-  const latestEvent = events[0];
+  const latestActivity = activities[0];
 
   const monitorItems = [
-    { label: "Events", value: events.length },
-    { label: "Latest", value: latestEvent ? latestEvent.operation : "None" },
+    { label: "Recent (max 100)", value: activities.length },
+    {
+      label: "Latest",
+      value: latestActivity
+        ? getOperationLabel(latestActivity.operation)
+        : "None",
+    },
     {
       label: "Algorithm",
-      value: latestEvent ? latestEvent.algorithm : "—",
+      value: latestActivity
+        ? getAlgorithmLabel(latestActivity.algorithm)
+        : "—",
     },
-    { label: "Status", value: latestEvent ? latestEvent.status : "—" },
+    {
+      label: "When",
+      value: latestActivity
+        ? formatMonitorTime(latestActivity.createdAt)
+        : "—",
+    },
+    {
+      label: "Status",
+      value: latestActivity ? getStatusLabel(latestActivity.status) : "—",
+    },
   ];
 
   const closeMenu = () => setIsMenuOpen(false);
@@ -153,7 +205,7 @@ export default function DashboardLayout({ children }) {
             })}
           </nav>
 
-          {/* Collapsible demo security summary. */}
+          {/* Collapsible live security summary. */}
           <Disclosure className="rounded-xl border border-border bg-surface p-1.5">
             <Disclosure.Heading>
               <Disclosure.Trigger className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm font-semibold text-foreground">
@@ -167,21 +219,46 @@ export default function DashboardLayout({ children }) {
             <Disclosure.Content>
               <Disclosure.Body className="space-y-2 px-2.5 pb-1.5 pt-2">
                 <Chip size="sm" color="accent" variant="soft">
-                  Demo events
+                  {isLoadingActivities ? "Loading..." : "Live activity"}
                 </Chip>
-                <dl className="space-y-1.5 text-sm">
-                  {monitorItems.map((item) => (
-                    <div key={item.label} className="flex justify-between gap-2">
-                      <dt className="text-muted">{item.label}</dt>
-                      <dd className="truncate text-right font-medium text-foreground">
-                        {item.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+
+                {isLoadingActivities ? (
+                  <p className="flex items-center gap-2 text-xs text-muted">
+                    <Loader2
+                      size={13}
+                      className="animate-spin"
+                      aria-hidden="true"
+                    />
+                    Loading security activity...
+                  </p>
+                ) : activitiesError ? (
+                  <p role="alert" className="text-xs leading-5 text-red-600">
+                    Activity unavailable. Open the full history to retry.
+                  </p>
+                ) : activities.length === 0 ? (
+                  <p className="text-xs leading-5 text-muted">
+                    No security activity yet.
+                  </p>
+                ) : (
+                  <dl className="space-y-1.5 text-sm">
+                    {monitorItems.map((item) => (
+                      <div key={item.label} className="flex justify-between gap-2">
+                        <dt className="text-muted">{item.label}</dt>
+                        <dd className="truncate text-right font-medium text-foreground">
+                          {item.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+
                 <Link
                   href="/dashboard#security-activity"
-                  onClick={closeMenu}
+                  onClick={() => {
+                    // Opening the full history loads the latest activities.
+                    refreshActivities();
+                    closeMenu();
+                  }}
                   className="inline-flex text-sm font-medium text-brand transition-colors hover:text-brand-strong hover:underline"
                 >
                   View full history
