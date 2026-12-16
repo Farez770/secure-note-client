@@ -8,6 +8,7 @@ import {
   getErrorMessage,
   useAuth,
 } from "@/context/AuthContext";
+import { useSecurity } from "@/context/SecurityContext";
 
 const NotesContext = createContext(null);
 
@@ -41,6 +42,7 @@ const initialReceivedShares = [
 
 export function NotesProvider({ children }) {
   const { user, getCsrfToken, expireSession } = useAuth();
+  const { refreshActivities } = useSecurity();
 
   // Personal notes and sent notes are real API data.
   const [notes, setNotes] = useState([]);
@@ -359,6 +361,8 @@ export function NotesProvider({ children }) {
       }
 
       if (!response.ok) {
+        // A failed encryption attempt may still be recorded by the API.
+        refreshActivities();
         return {
           ok: false,
           error: getErrorMessage(data, "Unable to share the note."),
@@ -367,6 +371,8 @@ export function NotesProvider({ children }) {
 
       // Reload the real sent list so the new record has full details.
       reloadSentNotes();
+      // Successful sharing records an RSA encryption activity.
+      refreshActivities();
       return { ok: true, sharedNote: data.sharedNote || null };
     } catch {
       return {
