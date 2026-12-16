@@ -1,7 +1,7 @@
 // RsaLab: temporary RSA keys, real encryption and decryption through the API.
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Card, Chip } from "@heroui/react";
 import {
   Eye,
@@ -54,6 +54,15 @@ export default function RsaLab() {
   const [isDecrypting, setIsDecrypting] = useState(false);
   const [error, setError] = useState("");
 
+  // Ignore a response that finishes after the panel is left or reset.
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      requestIdRef.current += 1;
+    };
+  }, []);
+
   const messageBytes = getByteLength(message);
   const isMessageTooLarge = messageBytes > maxMessageBytes;
 
@@ -83,6 +92,14 @@ export default function RsaLab() {
         return { ok: false, error: "Your session expired. Please log in again." };
       }
 
+      if (response.status === 429) {
+        return {
+          ok: false,
+          error:
+            "Too many Security Lab requests. Please wait about a minute and try again.",
+        };
+      }
+
       if (!response.ok) {
         return {
           ok: false,
@@ -100,14 +117,21 @@ export default function RsaLab() {
   }
 
   async function handleGenerateKeys() {
-    if (isGenerating) {
+    if (isGenerating || isEncrypting || isDecrypting) {
       return;
     }
 
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setIsGenerating(true);
     setError("");
 
     const result = await postLab("/api/lab/rsa/generate-keys", {});
+
+    // Ignore the response if the panel was left or reset.
+    if (requestId !== requestIdRef.current) {
+      return;
+    }
 
     if (!result.ok) {
       setError(result.error);
@@ -128,10 +152,19 @@ export default function RsaLab() {
   }
 
   async function handleEncrypt() {
-    if (!publicKey || !message || isMessageTooLarge || isEncrypting) {
+    if (
+      !publicKey ||
+      !message ||
+      isMessageTooLarge ||
+      isEncrypting ||
+      isGenerating ||
+      isDecrypting
+    ) {
       return;
     }
 
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setIsEncrypting(true);
     setError("");
 
@@ -139,6 +172,11 @@ export default function RsaLab() {
       message,
       publicKey,
     });
+
+    // Ignore the response if the panel was left or reset.
+    if (requestId !== requestIdRef.current) {
+      return;
+    }
 
     if (!result.ok) {
       setError(result.error);
@@ -155,10 +193,18 @@ export default function RsaLab() {
   }
 
   async function handleDecrypt() {
-    if (!ciphertext || !privateKey || isDecrypting) {
+    if (
+      !ciphertext ||
+      !privateKey ||
+      isDecrypting ||
+      isGenerating ||
+      isEncrypting
+    ) {
       return;
     }
 
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setIsDecrypting(true);
     setError("");
 
@@ -166,6 +212,11 @@ export default function RsaLab() {
       ciphertext,
       privateKey,
     });
+
+    // Ignore the response if the panel was left or reset.
+    if (requestId !== requestIdRef.current) {
+      return;
+    }
 
     if (!result.ok) {
       setError(result.error);
@@ -179,6 +230,8 @@ export default function RsaLab() {
   }
 
   function handleMessageChange(value) {
+    // Cancels any in-flight response tied to the previous message.
+    requestIdRef.current += 1;
     setMessage(value);
     // The message changed, so old encryption and decryption results are stale.
     setCiphertext("");
@@ -186,9 +239,12 @@ export default function RsaLab() {
     setDecryptedMessage("");
     setDecryptDuration(null);
     setError("");
+    setIsEncrypting(false);
+    setIsDecrypting(false);
   }
 
   function handleReset() {
+    requestIdRef.current += 1;
     setPublicKey("");
     setPrivateKey("");
     setKeysDuration(null);
@@ -199,6 +255,9 @@ export default function RsaLab() {
     setDecryptedMessage("");
     setDecryptDuration(null);
     setError("");
+    setIsGenerating(false);
+    setIsEncrypting(false);
+    setIsDecrypting(false);
   }
 
   return (
@@ -249,7 +308,10 @@ export default function RsaLab() {
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={handleGenerateKeys} disabled={isGenerating}>
+          <Button
+            onClick={handleGenerateKeys}
+            disabled={isGenerating || isEncrypting || isDecrypting}
+          >
             {isGenerating ? (
               <>
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -341,7 +403,7 @@ export default function RsaLab() {
             rows={3}
             value={message}
             onChange={(event) => handleMessageChange(event.target.value)}
-            disabled={isEncrypting}
+            disabled={isEncrypting || isGenerating || isDecrypting}
             placeholder="Type a sample message"
             className="mt-1 w-full rounded-lg border border-border bg-white p-3 text-base text-foreground placeholder:text-muted/60 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-70"
           />
@@ -360,7 +422,14 @@ export default function RsaLab() {
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={handleEncrypt}
-            disabled={!publicKey || !message || isMessageTooLarge || isEncrypting}
+            disabled={
+              !publicKey ||
+              !message ||
+              isMessageTooLarge ||
+              isEncrypting ||
+              isGenerating ||
+              isDecrypting
+            }
           >
             {isEncrypting ? (
               <>
@@ -377,7 +446,13 @@ export default function RsaLab() {
           <Button
             variant="secondary"
             onClick={handleDecrypt}
-            disabled={!ciphertext || !privateKey || isDecrypting}
+            disabled={
+              !ciphertext ||
+              !privateKey ||
+              isDecrypting ||
+              isGenerating ||
+              isEncrypting
+            }
           >
             {isDecrypting ? (
               <>

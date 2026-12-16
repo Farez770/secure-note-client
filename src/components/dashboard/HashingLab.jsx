@@ -1,7 +1,7 @@
 // HashingLab: real bcrypt hashing and verification through the lab API.
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Card, Chip } from "@heroui/react";
 import {
   CheckCircle2,
@@ -53,6 +53,15 @@ export default function HashingLab() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [error, setError] = useState("");
 
+  // Ignore a response that finishes after the panel is left or reset.
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      requestIdRef.current += 1;
+    };
+  }, []);
+
   const passwordBytes = getByteLength(password);
   const verifyBytes = getByteLength(verifyPassword);
   const isPasswordTooLong = passwordBytes > maxPasswordBytes;
@@ -84,6 +93,14 @@ export default function HashingLab() {
         return { ok: false, error: "Your session expired. Please log in again." };
       }
 
+      if (response.status === 429) {
+        return {
+          ok: false,
+          error:
+            "Too many Security Lab requests. Please wait about a minute and try again.",
+        };
+      }
+
       if (!response.ok) {
         return {
           ok: false,
@@ -101,14 +118,21 @@ export default function HashingLab() {
   }
 
   async function handleHash() {
-    if (!password || isPasswordTooLong || isHashing) {
+    if (!password || isPasswordTooLong || isHashing || isVerifying) {
       return;
     }
 
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setIsHashing(true);
     setError("");
 
     const result = await postLab("/api/lab/hashing/hash", { password });
+
+    // Ignore the response if the panel was left or reset.
+    if (requestId !== requestIdRef.current) {
+      return;
+    }
 
     if (!result.ok) {
       setError(result.error);
@@ -125,10 +149,12 @@ export default function HashingLab() {
   }
 
   async function handleVerify() {
-    if (!hash || !verifyPassword || isVerifyTooLong || isVerifying) {
+    if (!hash || !verifyPassword || isVerifyTooLong || isVerifying || isHashing) {
       return;
     }
 
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setIsVerifying(true);
     setError("");
 
@@ -136,6 +162,11 @@ export default function HashingLab() {
       password: verifyPassword,
       hash,
     });
+
+    // Ignore the response if the panel was left or reset.
+    if (requestId !== requestIdRef.current) {
+      return;
+    }
 
     if (!result.ok) {
       setError(result.error);
@@ -151,12 +182,15 @@ export default function HashingLab() {
   }
 
   function handleReset() {
+    requestIdRef.current += 1;
     setPassword("");
     setHash("");
     setHashDuration(null);
     setVerifyPassword("");
     setVerifyResult(null);
     setError("");
+    setIsHashing(false);
+    setIsVerifying(false);
   }
 
   return (
@@ -218,14 +252,16 @@ export default function HashingLab() {
               ? `Use ${maxPasswordBytes} UTF-8 bytes or less.`
               : ""
           }
-          disabled={isHashing}
+          disabled={isHashing || isVerifying}
           autoComplete="off"
         />
 
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={handleHash}
-            disabled={!password || isPasswordTooLong || isHashing}
+            disabled={
+              !password || isPasswordTooLong || isHashing || isVerifying
+            }
           >
             {isHashing ? (
               <>
@@ -283,7 +319,7 @@ export default function HashingLab() {
                 ? `Use ${maxPasswordBytes} UTF-8 bytes or less.`
                 : ""
             }
-            disabled={isVerifying}
+            disabled={isVerifying || isHashing}
             autoComplete="off"
           />
 
@@ -292,7 +328,11 @@ export default function HashingLab() {
             className="mt-3"
             onClick={handleVerify}
             disabled={
-              !hash || !verifyPassword || isVerifyTooLong || isVerifying
+              !hash ||
+              !verifyPassword ||
+              isVerifyTooLong ||
+              isVerifying ||
+              isHashing
             }
           >
             {isVerifying ? (

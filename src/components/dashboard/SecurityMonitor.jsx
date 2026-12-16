@@ -137,8 +137,8 @@ export default function SecurityMonitor() {
           <div>
             <Card.Title>Security activity</Card.Title>
             <Card.Description>
-              Real hashing and RSA activity from your account. No passwords,
-              keys or note content are stored here.
+              Real hashing, RSA and Diffie-Hellman activity from your account.
+              No passwords, keys or note content are stored here.
             </Card.Description>
           </div>
           <Chip size="sm" color="accent" variant="soft">
@@ -235,7 +235,7 @@ export default function SecurityMonitor() {
             </p>
             <p className="mt-1 text-sm text-muted">
               {activities.length === 0
-                ? "Hashing and RSA actions will appear here after you use them."
+                ? "Hashing, RSA and Diffie-Hellman actions will appear here after you use them."
                 : `No ${filterLabels[filter]} activity recorded yet.`}
             </p>
           </div>

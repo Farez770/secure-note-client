@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Alert, Card, Chip, ProgressBar } from "@heroui/react";
+import { Alert, Card, Chip } from "@heroui/react";
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -25,28 +25,25 @@ import Button from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
 import { useNotes } from "@/context/NotesContext";
 
-// Demo readiness values for the three core cryptography topics.
+// Short descriptions of the real cryptography features in SecureNote.
 const securityChecks = [
   {
     name: "RSA",
     icon: KeyRound,
-    detail: "Key pair ready for note encryption",
-    value: 100,
-    status: "Ready",
+    detail:
+      "Manage your account encryption key in Settings, or try temporary keys in the Security Lab.",
   },
   {
     name: "Diffie-Hellman",
     icon: ArrowLeftRight,
-    detail: "Session key agreement configured",
-    value: 80,
-    status: "Configured",
+    detail:
+      "Available only in the Security Lab as a real modp14 shared-secret demonstration.",
   },
   {
     name: "Hashing",
     icon: Fingerprint,
-    detail: "SHA-256 password hashing configured",
-    value: 100,
-    status: "Ready",
+    detail:
+      "Account passwords are stored as bcrypt hashes. Try hashing and verification in the Security Lab.",
   },
 ];
 
@@ -137,7 +134,7 @@ export default function DashboardPage() {
             </Chip>
           </div>
           <p className="mt-2 max-w-2xl text-base leading-7 text-muted">
-            Here is a quick look at your notes and security readiness.
+            Here is a quick look at your notes and security tools.
           </p>
         </div>
 
@@ -323,57 +320,32 @@ export default function DashboardPage() {
           </Card.Footer>
         </Card>
 
-        {/* Security readiness for RSA, Diffie-Hellman and hashing. */}
+        {/* Where each cryptography feature is available. */}
         <Card className="rounded-xl">
           <Card.Header>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <Card.Title>Security overview</Card.Title>
                 <Card.Description>
-                  Readiness of the core cryptography topics.
+                  Where the three core cryptography topics are available.
                 </Card.Description>
               </div>
               <Chip size="sm" color="accent" variant="soft">
-                Demo data
+                Learn &amp; manage
               </Chip>
             </div>
           </Card.Header>
 
-          <Card.Content className="space-y-5">
-            {securityChecks.map(
-              ({ name, icon: Icon, detail, value, status }) => (
-                <div key={name}>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                      <Icon
-                        size={15}
-                        className="text-brand"
-                        aria-hidden="true"
-                      />
-                      {name}
-                    </span>
-                    <Chip
-                      size="sm"
-                      color={value === 100 ? "success" : "accent"}
-                      variant="soft"
-                    >
-                      {status}
-                    </Chip>
-                  </div>
-                  <ProgressBar
-                    value={value}
-                    size="sm"
-                    className="mt-2"
-                    aria-label={`${name} readiness`}
-                  >
-                    <ProgressBar.Track>
-                      <ProgressBar.Fill />
-                    </ProgressBar.Track>
-                  </ProgressBar>
-                  <p className="mt-1 text-xs text-muted">{detail}</p>
-                </div>
-              ),
-            )}
+          <Card.Content className="space-y-4">
+            {securityChecks.map(({ name, icon: Icon, detail }) => (
+              <div key={name}>
+                <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <Icon size={15} className="text-brand" aria-hidden="true" />
+                  {name}
+                </span>
+                <p className="mt-1 text-xs leading-5 text-muted">{detail}</p>
+              </div>
+            ))}
           </Card.Content>
 
           <Card.Footer>
@@ -388,7 +360,7 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      {/* Full demo activity history for hashing, RSA and Diffie-Hellman. */}
+      {/* Full security activity history for hashing, RSA and Diffie-Hellman. */}
       <SecurityMonitor />
 
       {isCreateOpen ? (

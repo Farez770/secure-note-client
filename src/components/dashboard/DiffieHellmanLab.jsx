@@ -1,7 +1,7 @@
 // DiffieHellmanLab: real modp14 key exchange demonstration through the API.
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Card, Chip } from "@heroui/react";
 import {
   ArrowLeftRight,
@@ -42,6 +42,15 @@ export default function DiffieHellmanLab() {
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState("");
 
+  // Ignore a response that finishes after the panel is left or reset.
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      requestIdRef.current += 1;
+    };
+  }, []);
+
   // Send one lab request with the session cookie and CSRF token.
   async function postLab(path, body) {
     const csrfToken = getCsrfToken();
@@ -68,6 +77,14 @@ export default function DiffieHellmanLab() {
         return { ok: false, error: "Your session expired. Please log in again." };
       }
 
+      if (response.status === 429) {
+        return {
+          ok: false,
+          error:
+            "Too many Security Lab requests. Please wait about a minute and try again.",
+        };
+      }
+
       if (!response.ok) {
         return {
           ok: false,
@@ -89,10 +106,17 @@ export default function DiffieHellmanLab() {
       return;
     }
 
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setIsRunning(true);
     setError("");
 
     const result = await postLab("/api/lab/dh/demonstrate", {});
+
+    // Ignore the response if the panel was left or reset.
+    if (requestId !== requestIdRef.current) {
+      return;
+    }
 
     if (!result.ok) {
       setError(result.error);
@@ -108,10 +132,12 @@ export default function DiffieHellmanLab() {
   }
 
   function handleReset() {
+    requestIdRef.current += 1;
     setResult(null);
     setShowAlicePrivateKey(false);
     setShowBobPrivateKey(false);
     setError("");
+    setIsRunning(false);
   }
 
   return (

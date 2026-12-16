@@ -144,7 +144,8 @@ src/
   creation date, createdAt. Private keys are never stored.
 - `notes` — personal notes owned by each user.
 - `sharedNotes` — encrypted shared-note snapshots and sharing metadata.
-- `securityActivities` — per-user bcrypt/RSA operation records (no secrets).
+- `securityActivities` — per-user bcrypt/RSA/DH/lab operation records (no
+  secrets).
 - `sessions` — connect-mongo session store.
 
 ## Authentication and security rules
@@ -165,6 +166,22 @@ src/
   with activity requests.
 - Keep activity state in memory only; clear it on logout or account change and
   ignore stale responses from a previous account.
+- Security Lab data (sample passwords, hashes, temporary RSA private keys,
+  messages, DH private values and shared secrets) stays in component state
+  only. Never save or log it, and clear it on reset, tab change, page exit,
+  logout or account change. Long values are rendered as plain text and private
+  keys/values stay hidden until the user reveals them.
+- Lab calls reuse `apiRequest` with session cookies and `X-CSRF-Token`, handle
+  `401` through `expireSession()` and show a clear message on `429` (30 lab
+  requests per account per minute). Prevent duplicate submissions, ignore stale
+  responses, and call `refreshActivities()` after every lab attempt including
+  failed crypto operations.
+- Temporary lab RSA keys never read or change account RSA keys. Classical
+  Diffie-Hellman is Security-Lab-only; do not add dashboard DH key management or
+  readiness indicators.
+- Never claim end-to-end encryption. Diffie-Hellman establishes a shared
+  secret but does not encrypt messages by itself, and unauthenticated DH is
+  vulnerable to man-in-the-middle attacks.
 - `DELETE /api/security/activities` must send `X-CSRF-Token` and keep the UI
   unchanged when the API returns an error.
 - Server secrets belong in the backend `.env` only (`PORT`, `MONGODB_URI`,
@@ -186,12 +203,14 @@ src/
 
 ## Current status and next phase
 
-- Current: B10.2 security activity monitor frontend integration is complete.
+- Current: B11.2 Security Lab frontend integration is complete.
   `npm run lint` and `npm run build` pass with 12 static routes.
-- Next: B09.3 Received Notes and Decryption. Keep DH as a Security-Lab-only
-  simulation (no DH dashboard/key-management flow). When B09.3 calls the
-  decrypt API, it must call `refreshActivities()` after every decryption
-  attempt, including failures, so `decrypt-note` activities appear.
+- Next: B09.3 Received Notes and Decryption, then B12 final testing and
+  deployment. B09.3 is still pending (received notes remain labeled demo data).
+  Keep DH as a Security-Lab-only demonstration (no DH dashboard/key-management
+  flow). When B09.3 calls the decrypt API, it must call `refreshActivities()`
+  after every decryption attempt, including failures, so `decrypt-note`
+  activities appear.
 
 ## B04 phase record
 
@@ -298,6 +317,107 @@ src/
   automation was available.
 - Next: B09.3 Received Notes and Decryption. B09.3 must call
   `refreshActivities()` after every decrypt attempt once integrated.
+
+## B11.1 phase record (backend lab API contracts)
+
+- All lab endpoints require a session, a trusted origin and `X-CSRF-Token`;
+  they are rate-limited to 30 requests per user per minute (`429` with
+  `Retry-After: 60`). Responses use `Cache-Control: no-store`. Lab RSA keys are
+  temporary and never touch account keys.
+- `POST /api/lab/hashing/hash` body `{ password }` (non-empty, max 72 UTF-8
+  bytes) → `200 { hash, duration }` (bcrypt hash); invalid input `400`.
+- `POST /api/lab/hashing/verify` body `{ password, hash }` →
+  `200 { matched, duration }`; records success or failure.
+- `POST /api/lab/rsa/generate-keys` body `{}` →
+  `200 { publicKey, privateKey, duration }` (temporary 2048-bit PEM keys).
+- `POST /api/lab/rsa/encrypt` body `{ message, publicKey }` (message max 190
+  UTF-8 bytes) → `200 { ciphertext, duration }` (Base64 ciphertext).
+- `POST /api/lab/rsa/decrypt` body `{ ciphertext, privateKey }` →
+  `200 { decryptedMessage, duration }`; wrong key `400`.
+- `POST /api/lab/dh/demonstrate` body `{}` → `200 { algorithm, group,
+  keySizeBits, encoding, prime, generator, alice: { publicKey, privateKey,
+  sharedSecret }, bob: { publicKey, privateKey, sharedSecret }, secretsMatch,
+  durations: { aliceKeyGenerationMs, bobKeyGenerationMs,
+  aliceSecretComputationMs, bobSecretComputationMs } }` with modp14, 2048 bits
+  and Base64-encoded group, key and secret values.
+- Lab activity records use `lab-hash-password` (`bcrypt`),
+  `lab-verify-password` (`bcrypt`), `lab-generate-keypair` (`RSA` or `DH`),
+  `lab-encrypt` (`RSA`), `lab-decrypt` (`RSA`) and
+  `lab-compute-shared-secret` (`DH`), with real durations and success/failed
+  status.
+
+## B11.2 phase record
+
+- Changed: `src/components/dashboard/HashingLab.jsx`,
+  `src/components/dashboard/RsaLab.jsx`,
+  `src/components/dashboard/DiffieHellmanLab.jsx`,
+  `src/app/dashboard/security-lab/page.jsx`,
+  `src/app/dashboard/page.jsx`, `src/app/dashboard/settings/page.jsx`,
+  `src/context/SecurityContext.jsx`,
+  `src/components/dashboard/SecurityMonitor.jsx`, `AGENTS.md`.
+- Features:
+  - Security Lab now uses three focused components under the existing tabs;
+    placeholders and simulated results are removed. Each panel calls the real
+    lab API with session cookies and `X-CSRF-Token`, shows real durations,
+    handles loading/errors/reset, sends a clear `429` rate-limit message,
+    expires the session on `401`, prevents duplicate and cross-operation
+    submits, and ignores stale responses after reset or unmount. Panels unmount
+    on tab change so their local state is cleared.
+  - Hashing: sample-only warning, non-empty and 72 UTF-8 byte validation,
+    actual bcrypt hash, separate verification password with matched/not
+    matched result, duration, beginner explanations that hashing is one-way and
+    not reversible encryption.
+  - RSA: temporary demo keys clearly separated from account keys, public key
+    display, private key hidden by default with reveal, 190 UTF-8 byte counter
+    and validation, Base64 ciphertext, decrypt result and durations; new keys
+    and message changes clear outdated ciphertext/decrypted results.
+  - Diffie-Hellman: real modp14/2048-bit run, fixed group information with
+    Base64 encoding labels, scrollable long values, Alice/Bob public keys,
+    hidden-by-default private values with reveal, exchange steps and exact
+    formulas (`A = g^a mod p`, `B = g^b mod p`, `B^a mod p`, `A^b mod p`), both
+    secrets and `secretsMatch`, four durations, and explanations that DH does
+    not encrypt by itself and unauthenticated DH is MITM-vulnerable.
+  - SecurityContext maps the six `lab-*` operation labels. The monitor shows
+    the algorithm separately, so RSA and DH key generation are distinguished.
+    Every lab attempt calls `refreshActivities()`, including failed operations.
+  - Dashboard overview replaces fake readiness progress bars with plain
+    descriptions linking to the Security Lab; Settings replaces disabled DH
+    controls with a Security-Lab-only explanation and link, updates bcrypt
+    copy, and keeps real profile and RSA key management.
+- Tests:
+  - API (disposable accounts): 35/35 checks passed against the running backend
+    — signup/login, CSRF required, bcrypt hash and durations, matching and
+    non-matching verify, over-72-byte rejection, temporary RSA keys, account
+    RSA key still absent after lab keys, Base64 encrypt/decrypt round trip,
+    over-190-byte rejection, wrong-private-key decrypt failure, DH modp14/2048,
+    Base64 prime/generator/encoding, matching secrets, expected durations, all
+    six `lab-*` activity operations, failed activity fields.
+  - API (disposable accounts, extended): 17/17 checks passed — empty password
+    `400`, 72-byte Unicode password accepted and 74-byte rejected, exact
+    190-byte ASCII/Unicode RSA messages accepted and 191/192-byte rejected,
+    notes create/list, recipient account key generation, note sharing, sent
+    notes and activities still work, lab request after logout returns `401`,
+    31st lab request returns `429` with `Retry-After: 60`.
+  - Browser (headless Edge via DevTools Protocol): real login; bcrypt hash and
+    duration; matching and non-matching verify; loading behavior; RSA
+    temporary keys, hidden-by-default private key and reveal/hide, byte count,
+    Base64 encrypt/decrypt, message-change clearing, reset and tab-change
+    clearing; account RSA key still `404`; DH modp14/2048, encoding labels,
+    matching secrets, hidden-by-default private values with reveal, formulas
+    and caveats, durations and reset; no localStorage/sessionStorage data;
+    network checks that activities refresh after lab attempts; dashboard
+    monitor shows all lab labels, DH distinction, durations and failed status;
+    desktop (1365px) and mobile (390px) layouts have no horizontal overflow.
+    A targeted Edge rerun confirmed the clear UI `429` message and button
+    recovery.
+  - `npm run lint` and `npm run build` pass (12 static routes).
+- Blockers: none for API/browser verification. B09.3 received notes remain
+  demo-only until implemented.
+- Not changed: backend (`secure-note-server/index.js`), B09.3 received notes or
+  decryption, account RSA key endpoints, Security Monitor core behavior,
+  dependencies.
+- Next: B09.3 Received Notes and Decryption (must refresh activities after
+  every decrypt attempt), then B12 final testing and deployment.
 
 ## Maintenance rule
 
