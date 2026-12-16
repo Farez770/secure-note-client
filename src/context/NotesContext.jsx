@@ -1,4 +1,4 @@
-// NotesContext: real personal notes/sent notes plus labeled demo received notes.
+// NotesContext: real personal, sent and received notes from the API.
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
@@ -12,49 +12,23 @@ import { useSecurity } from "@/context/SecurityContext";
 
 const NotesContext = createContext(null);
 
-// Received notes stay as labeled demo data until B09.3.
-const initialReceivedShares = [
-  {
-    id: "share-3",
-    noteId: "demo-8",
-    title: "Security checklist from Priya",
-    content:
-      "Received checklist covering demo key handling, backup reminders and a final integrity check.",
-    senderEmail: "priya@securenote.demo",
-    recipientEmail: "ada.lovelace@securenote.demo",
-    sharedAt: "2026-12-06T12:15:00.000Z",
-    status: "Pending encryption",
-    direction: "received",
-  },
-  {
-    id: "share-4",
-    noteId: "demo-9",
-    title: "Shared design notes",
-    content:
-      "Design notes for the dashboard cards and modal layouts, sent over for a quick review.",
-    senderEmail: "marcus@securenote.demo",
-    recipientEmail: "ada.lovelace@securenote.demo",
-    sharedAt: "2026-12-08T10:40:00.000Z",
-    status: "Pending encryption",
-    direction: "received",
-  },
-];
-
 export function NotesProvider({ children }) {
   const { user, getCsrfToken, expireSession } = useAuth();
   const { refreshActivities } = useSecurity();
 
-  // Personal notes and sent notes are real API data.
+  // Personal, sent and received notes are real API data.
   const [notes, setNotes] = useState([]);
   const [sentNotes, setSentNotes] = useState([]);
-  // Received notes stay as demo data until B09.3 replaces this.
-  const [shares, setShares] = useState(initialReceivedShares);
+  const [receivedNotes, setReceivedNotes] = useState([]);
   const [isLoadingNotes, setIsLoadingNotes] = useState(false);
   const [notesError, setNotesError] = useState("");
   const [isLoadingSentNotes, setIsLoadingSentNotes] = useState(false);
   const [sentNotesError, setSentNotesError] = useState("");
+  const [isLoadingReceivedNotes, setIsLoadingReceivedNotes] = useState(false);
+  const [receivedNotesError, setReceivedNotesError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [sentRefreshKey, setSentRefreshKey] = useState(0);
+  const [receivedRefreshKey, setReceivedRefreshKey] = useState(0);
 
   // Load the signed-in user's notes and clear them when the account changes.
   useEffect(() => {
@@ -169,12 +143,76 @@ export function NotesProvider({ children }) {
     };
   }, [user, sentRefreshKey, expireSession]);
 
+  // Load the signed-in user's received notes and clear them on account change.
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadReceivedNotes() {
+      setReceivedNotes([]);
+      setReceivedNotesError("");
+
+      if (!user) {
+        setIsLoadingReceivedNotes(false);
+        return;
+      }
+
+      setIsLoadingReceivedNotes(true);
+
+      try {
+        const { response, data } = await apiRequest(
+          "/api/shared-notes/received",
+        );
+
+        if (!isActive) {
+          return;
+        }
+
+        if (response.status === 401) {
+          expireSession();
+          setReceivedNotesError("Your session expired. Please log in again.");
+          return;
+        }
+
+        if (!response.ok) {
+          setReceivedNotesError(
+            getErrorMessage(data, "Unable to load received notes."),
+          );
+          return;
+        }
+
+        setReceivedNotes(
+          Array.isArray(data.sharedNotes) ? data.sharedNotes : [],
+        );
+      } catch {
+        if (isActive) {
+          setReceivedNotesError(
+            "Cannot reach the server. Please check that the API is running.",
+          );
+        }
+      } finally {
+        if (isActive) {
+          setIsLoadingReceivedNotes(false);
+        }
+      }
+    }
+
+    loadReceivedNotes();
+
+    return () => {
+      isActive = false;
+    };
+  }, [user, receivedRefreshKey, expireSession]);
+
   function reloadNotes() {
     setRefreshKey((currentKey) => currentKey + 1);
   }
 
   function reloadSentNotes() {
     setSentRefreshKey((currentKey) => currentKey + 1);
+  }
+
+  function reloadReceivedNotes() {
+    setReceivedRefreshKey((currentKey) => currentKey + 1);
   }
 
   async function createNote({ title, content }) {
@@ -382,23 +420,80 @@ export function NotesProvider({ children }) {
     }
   }
 
+  // Decrypt a received note with the recipient's private key file.
+  // Decrypted data is returned only to the modal and never stored here.
+  async function decryptReceivedNote(sharedNoteId, privateKey) {
+    const csrfToken = getCsrfToken();
+
+    if (!csrfToken) {
+      return {
+        ok: false,
+        error: "Your session is missing a CSRF token. Please reload the page.",
+      };
+    }
+
+    let result;
+
+    try {
+      const { response, data } = await apiRequest(
+        `/api/shared-notes/${sharedNoteId}/decrypt`,
+        {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrfToken },
+          body: JSON.stringify({ privateKey }),
+        },
+      );
+
+      if (response.status === 401) {
+        expireSession();
+        result = {
+          ok: false,
+          error: "Your session expired. Please log in again.",
+        };
+      } else if (!response.ok) {
+        result = {
+          ok: false,
+          error: getErrorMessage(data, "Unable to decrypt this note."),
+        };
+      } else if (!data.note) {
+        result = { ok: false, error: "The API did not return a decrypted note." };
+      } else {
+        result = { ok: true, note: data.note };
+      }
+    } catch {
+      result = {
+        ok: false,
+        error: "Cannot reach the server. Please check that the API is running.",
+      };
+    }
+
+    // Every submitted attempt must refresh the real activity history.
+    // This is deliberately after the result so a refresh error cannot hide it.
+    refreshActivities();
+    return result;
+  }
+
   return (
     <NotesContext.Provider
       value={{
         notes,
-        shares,
         sentNotes,
+        receivedNotes,
         isLoadingNotes,
         notesError,
         isLoadingSentNotes,
         sentNotesError,
+        isLoadingReceivedNotes,
+        receivedNotesError,
         reloadNotes,
         reloadSentNotes,
+        reloadReceivedNotes,
         createNote,
         updateNote,
         deleteNote,
         getNote,
         shareNote,
+        decryptReceivedNote,
       }}
     >
       {children}

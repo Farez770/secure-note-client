@@ -21,8 +21,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Purpose
 
 SecureNote is a secure note management and private sharing demo. The frontend
-has real manual session authentication, real note CRUD/sharing, real security
-activity, and real Security Lab demonstrations; received notes remain demo data.
+has real manual session authentication, real note CRUD/sharing/decryption, real
+security activity, and real Security Lab demonstrations.
 
 ## Technology stack
 
@@ -82,7 +82,12 @@ src/
   key. Generation is disabled when a key already exists.
 - Real note sharing: Share modal validates recipient/self/size, sends
   `POST /api/notes/:id/share`, and Sent Notes loads encrypted snapshots from
-  `GET /api/shared-notes/sent`. Received Notes remain demo data until B09.3.
+  `GET /api/shared-notes/sent`.
+- Real received notes and decryption: Received Notes loads encrypted snapshots
+  from `GET /api/shared-notes/received`; a temporary modal uploads the account
+  RSA private key and calls `POST /api/shared-notes/:id/decrypt`. Decrypted
+  content is shown only while the modal is open, and every submitted attempt
+  refreshes the Security Monitor.
 
 ## Completed phases
 
@@ -95,6 +100,7 @@ src/
 | B04   | Real frontend auth integration                        |
 | B07.3 | Real RSA key management in Settings                   |
 | B09.2 | Real note sharing and sent-notes frontend integration |
+| B09.3 | Real received notes and RSA decryption frontend integration |
 | B10.2 | Real security activity monitor, filters and clear history |
 | B11.2 | Real Security Lab hashing, RSA and DH frontend integration |
 
@@ -115,12 +121,16 @@ src/
   Rejects invalid/self recipient, missing recipient key, and oversize JSON.
 - `GET /api/shared-notes/sent` — requires session; returns
   `{ sharedNotes: [...] }` with `id, noteId, senderId, senderName, senderEmail,
-<<<<<<< HEAD
-recipientId, recipientName, recipientEmail, encryptedContent, algorithm,
-createdAt`.
-=======
   recipientId, recipientName, recipientEmail, encryptedContent, algorithm,
   createdAt`.
+- `GET /api/shared-notes/received` — requires session; returns the same safe
+  shared-note fields for records where the current user is the recipient.
+- `POST /api/shared-notes/:id/decrypt` — requires session, trusted origin and
+  `X-CSRF-Token`; body `{ privateKey }`; returns
+  `200 { message, sharedNoteId, note: { title, content } }`. Only the intended
+  recipient can decrypt; the API returns `404` for another account's note,
+  `400` for invalid/missing/mismatched keys, `401` without a session and `403`
+  without CSRF. Decrypted content is not stored.
 - `GET /api/security/activities` — requires session; returns
   `{ activities: [...] }` with `id, algorithm, operation, duration, status,
   createdAt`, newest first and limited to the latest 100.
@@ -140,7 +150,6 @@ createdAt`.
 - `POST /api/lab/dh/demonstrate` — session + CSRF; returns modp14 group values,
   temporary Alice/Bob keys and secrets, `secretsMatch` and `durations`.
 - Lab endpoints are rate-limited to 30 requests per minute per account.
->>>>>>> 1ef11d81faa280dc8cc99350f4551e552df8b2fd
 - Login is rate-limited (5 failed attempts per 15 minutes, then `429`).
 
 ## Database collections
@@ -166,6 +175,12 @@ createdAt`.
   for a retry download, and never rendered as page text, logged or saved to
   browser storage. It disappears on unmount, logout or account change.
 - Never regenerate or rotate RSA keys in the client; let the API answer `409`.
+- Received notes stay as encrypted metadata until decryption. Uploaded account
+  private keys and decrypted note content stay only in temporary modal state;
+  never put either in NotesContext, browser storage, page text or logs. Clear
+  them after every attempt, on close, note change, page exit, logout and account
+  change, and ignore stale decryption responses. Render decrypted values as
+  plain React text and warn that lost private keys cannot be recovered.
 - Security activity is read from the API only. Never create activities, fake
   durations or fabricate DH events in the frontend, and never send a `userId`
   with activity requests.
@@ -208,14 +223,10 @@ createdAt`.
 
 ## Current status and next phase
 
-- Current: B11.2 Security Lab frontend integration is complete.
-  `npm run lint` and `npm run build` pass with 12 static routes.
-- Next: B09.3 Received Notes and Decryption, then B12 final testing and
-  deployment. B09.3 is still pending (received notes remain labeled demo data).
-  Keep DH as a Security-Lab-only demonstration (no DH dashboard/key-management
-  flow). When B09.3 calls the decrypt API, it must call `refreshActivities()`
-  after every decryption attempt, including failures, so `decrypt-note`
-  activities appear.
+- Current: B09.3 Received Notes and Decryption frontend integration is
+  complete. `npm run lint` and `npm run build` pass with 12 static routes.
+- Next: B12 Final Testing and Deployment. Keep DH as a Security-Lab-only
+  demonstration (no DH dashboard/key-management flow).
 
 ## B04 phase record
 
@@ -276,7 +287,7 @@ createdAt`.
   real encrypted snapshots (recipient/date/algorithm/ciphertext view), with
   search/loading/empty/error states and no plaintext/title invention or
   decryption. Dashboard sent count uses real sent-note data. Notes CRUD kept;
-  received notes remain labeled demo data for B09.3.
+  received notes were demo data in B09.2 and became real in B09.3.
 - Tests: API (disposable accounts) — successful share 201, unknown recipient 404,
   recipient without RSA key 400, self-share 400, invalid email 400, oversized
   JSON 400, Unicode `ééééééééé` payload 191 bytes blocked (190 accepted), sent
@@ -423,6 +434,63 @@ createdAt`.
   dependencies.
 - Next: B09.3 Received Notes and Decryption (must refresh activities after
   every decrypt attempt), then B12 final testing and deployment.
+
+## B09.3 phase record
+
+- Changed: `src/context/NotesContext.jsx`,
+  `src/components/dashboard/SharedNotesPage.jsx`,
+  `src/components/dashboard/DecryptNoteModal.jsx`,
+  `src/app/dashboard/received/page.jsx`, `src/app/dashboard/page.jsx`,
+  `AGENTS.md`.
+- Features: removed all simulated received notes. `NotesContext` now loads
+  `GET /api/shared-notes/received` with real loading/error state, manual
+  refresh, account-change clearing and stale-response protection; the dashboard
+  count uses real received notes. Sent notes and personal CRUD are unchanged.
+  Received Notes shows sender name/email, date, algorithm, encrypted status and
+  ciphertext preview, with search by sender/algorithm, refresh, loading, empty,
+  error and retry states. The temporary decrypt modal accepts a `.pem` file via
+  `file.text()`, checks size and PEM headers/footers, never shows the key,
+  calls `POST /api/shared-notes/:id/decrypt` with session cookies and in-memory
+  CSRF, prevents duplicate submits, clears the key/file after every attempt and
+  shows decrypted title/content only as plain text while open. Wrong keys,
+  invalid files, unauthorized users and API errors show safe messages. Lost
+  private keys are called out as unrecoverable and end-to-end encryption is not
+  claimed. Every submitted decrypt attempt calls
+  `SecurityContext.refreshActivities()` after the API result so a refresh error
+  cannot hide decryption success. The modal clears sensitive state and ignores
+  stale responses on close, note change, page exit, logout, session expiry and
+  account change.
+- Tests — API (disposable accounts A/B/C): 33/33 assertions passed — signup and
+  login; B generates RSA keys; A creates and shares a note; B sees the real
+  received note with metadata/ciphertext and no plaintext fields; A/C cannot
+  see or decrypt B's note (`404`); wrong key, invalid PEM, missing key `400`;
+  decrypt without CSRF `403`; correct key returns the original title/content
+  and `sharedNoteId`; activities include real successful `decrypt-note` records;
+  invalid pre-validation keys create no fake failed record; received notes
+  persist after refresh; original edit/delete does not change the snapshot;
+  sent history remains; logged-out requests return `401`.
+- Tests — browser (headless Edge via DevTools Protocol, disposable accounts):
+  real received-note card and ciphertext with no plaintext title; Decrypt Note
+  button opened the modal; invalid PEM showed an error and blocked submit;
+  correct `.pem` decrypted and displayed the original title/content; private
+  key was absent from page text and browser storage; successful/failed decrypt
+  requests reached `/api/shared-notes/:id/decrypt`; closing the modal removed
+  decrypted text; no horizontal overflow at 390px; zero console/page errors.
+  A targeted rerun also confirmed dashboard Received count `1`, a wrong private
+  key showing the API mismatch error, received notes after refresh, and security
+  activity refresh responses increasing from 3 to 5 after decrypt attempts.
+  A login-UI automation run used stale test credentials and did not redirect;
+  the browser flow was then verified with a real browser session established
+  through the API, so the earlier UI-login failure was a test-fixture issue,
+  not an app regression.
+- Tests: `npm run lint` and `npm run build` pass (12 static routes).
+- Blockers: no app blockers. Failed decrypt attempts rejected before the RSA
+  operation are not recorded by the unchanged backend; the client still
+  refreshes the real activity list after every submitted attempt.
+- Not changed: backend (`secure-note-server/index.js`), account RSA key
+  management, Security Monitor core behavior, Hashing/RSA/DH Security Labs and
+  dependencies. DH remains Security-Lab-only.
+- Next: B12 Final Testing and Deployment.
 
 ## Maintenance rule
 

@@ -1,4 +1,4 @@
-// Received Notes page: demo shares until B09.3 connects the real API.
+// Received Notes page: real encrypted notes shared with this user.
 import SharedNotesPage from "@/components/dashboard/SharedNotesPage";
 
 export const metadata = { title: "Received Notes" };

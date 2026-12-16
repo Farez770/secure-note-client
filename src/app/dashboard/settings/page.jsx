@@ -2,18 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-<<<<<<< HEAD
 import { Alert, Avatar, Card, Chip, Modal } from "@heroui/react";
-=======
-import Link from "next/link";
-import {
-  Alert,
-  Avatar,
-  Card,
-  Chip,
-  Modal,
-} from "@heroui/react";
->>>>>>> 1ef11d81faa280dc8cc99350f4551e552df8b2fd
 import {
   ArrowLeftRight,
   Check,
@@ -34,11 +23,9 @@ import {
   getInitials,
   useAuth,
 } from "@/context/AuthContext";
-import { useSecurity } from "@/context/SecurityContext";
 
 export default function SettingsPage() {
   const { user, getCsrfToken: readCsrfToken, expireSession } = useAuth();
-  const { refreshActivities } = useSecurity();
 
   const [keyInfo, setKeyInfo] = useState(null);
   const [isKeyLoading, setIsKeyLoading] = useState(true);
@@ -174,8 +161,6 @@ export default function SettingsPage() {
 
       if (!response.ok) {
         setKeyError(getErrorMessage(data, "Could not generate RSA keys."));
-        // A failed key generation may also be recorded by the API.
-        refreshActivities();
         return;
       }
 
@@ -186,8 +171,6 @@ export default function SettingsPage() {
       });
       setPrivateKeyState({ ownerId: user.id, value: data.privateKey });
       downloadPrivateKey(data.privateKey);
-      // Key generation records a new RSA activity.
-      refreshActivities();
     } catch {
       setKeyError(
         "Cannot reach the server. Please check that the API is running.",
@@ -224,10 +207,10 @@ export default function SettingsPage() {
           <ShieldCheck size={16} aria-hidden="true" />
         </Alert.Indicator>
         <Alert.Content>
-          <Alert.Title>Account security</Alert.Title>
+          <Alert.Title>RSA keys are live</Alert.Title>
           <Alert.Description>
-            Manage your account RSA key here. bcrypt password hashing and
-            Diffie-Hellman demonstrations are available in the Security Lab.
+            RSA key management is connected. Diffie-Hellman keys and password
+            hashing are still planned for later phases.
           </Alert.Description>
         </Alert.Content>
       </Alert>
@@ -448,7 +431,7 @@ export default function SettingsPage() {
           </Card.Footer>
         </Card>
 
-        {/* Diffie-Hellman is a Security Lab demonstration only. */}
+        {/* Diffie-Hellman stays as a labeled demo until B08. */}
         <Card className="rounded-xl">
           <Card.Header>
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -457,39 +440,51 @@ export default function SettingsPage() {
                   <ArrowLeftRight size={18} aria-hidden="true" />
                 </span>
                 <div>
-                  <Card.Title>Diffie-Hellman</Card.Title>
+                  <Card.Title>Diffie-Hellman keys</Card.Title>
                   <Card.Description>
-                    Available only in the Security Lab.
+                    Used to agree on a temporary session key.
                   </Card.Description>
                 </div>
               </div>
-              <Chip size="sm" color="accent" variant="soft">
-                Lab demo
+              <Chip size="sm" color="warning" variant="soft">
+                Not initialized
               </Chip>
             </div>
           </Card.Header>
 
-          <Card.Content className="space-y-3">
+          <Card.Content className="space-y-4">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+              <span className="text-sm text-muted">Key status</span>
+              <Chip size="sm" variant="soft">
+                Not generated
+              </Chip>
+            </div>
+
+            <div>
+              <p className="text-sm font-medium text-foreground">
+                Public key preview
+              </p>
+              <div className="mt-2 rounded-xl border border-dashed border-border bg-surface p-4">
+                <p className="font-mono text-sm text-muted">
+                  No public key generated yet.
+                </p>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-muted">
+                Private values are never displayed, copied or shared in the UI.
+              </p>
+            </div>
+
             <p className="text-sm leading-6 text-muted">
-              SecureNote does not create or store Diffie-Hellman keys for your
-              account. The Security Lab runs a real modp14/2048-bit key
-              exchange with temporary values so you can see how two people
-              compute the same shared secret.
-            </p>
-            <p className="text-sm leading-6 text-muted">
-              Diffie-Hellman agrees on a shared secret, but it does not encrypt
-              messages by itself, and unauthenticated Diffie-Hellman is
-              vulnerable to man-in-the-middle attacks.
+              Diffie-Hellman will help two people agree on a shared session key.
+              The shared secret itself must never be displayed.
             </p>
           </Card.Content>
 
-          <Card.Footer className="border-t border-border pt-3">
-            <Link
-              href="/dashboard/security-lab"
-              className="inline-flex items-center gap-1 text-sm font-medium text-brand transition-colors hover:text-brand-strong hover:underline"
-            >
-              Run the Diffie-Hellman demo in Security Lab
-            </Link>
+          <Card.Footer className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+            <Button disabled>Generate Keys</Button>
+            <span className="text-xs text-muted">
+              Not available yet. Diffie-Hellman keys come in B08.
+            </span>
           </Card.Footer>
         </Card>
 
@@ -502,14 +497,14 @@ export default function SettingsPage() {
                   <Fingerprint size={18} aria-hidden="true" />
                 </span>
                 <div>
-                  <Card.Title>Hashing &amp; passwords</Card.Title>
+                  <Card.Title>Hashing & passwords</Card.Title>
                   <Card.Description>
-                    How account passwords are protected.
+                    Planned password security information.
                   </Card.Description>
                 </div>
               </div>
-              <Chip size="sm" color="accent" variant="soft">
-                bcrypt
+              <Chip size="sm" color="warning" variant="soft">
+                Demo only
               </Chip>
             </div>
           </Card.Header>
@@ -524,39 +519,19 @@ export default function SettingsPage() {
               </div>
               <div className="flex justify-between gap-3 px-4 py-3">
                 <dt className="text-muted">Hash algorithm</dt>
-<<<<<<< HEAD
                 <dd className="font-medium text-foreground">SHA-256 planned</dd>
-=======
-                <dd className="font-medium text-foreground">
-                  bcrypt with a random salt
-                </dd>
->>>>>>> 1ef11d81faa280dc8cc99350f4551e552df8b2fd
               </div>
               <div className="flex justify-between gap-3 px-4 py-3">
                 <dt className="text-muted">Shared secrets</dt>
-                <dd className="font-medium text-foreground">
-                  Never shown in Settings
-                </dd>
+                <dd className="font-medium text-foreground">Never displayed</dd>
               </div>
             </dl>
 
             <p className="text-sm leading-6 text-muted">
-<<<<<<< HEAD
               Passwords and password hashes are never shown in the interface. In
               a later phase, hashing will protect passwords without storing them
               in plain text.
-=======
-              Passwords are stored as bcrypt hashes, never as plain text, and
-              password hashes are never shown in this interface. bcrypt is a
-              one-way hash, not reversible encryption.
->>>>>>> 1ef11d81faa280dc8cc99350f4551e552df8b2fd
             </p>
-            <Link
-              href="/dashboard/security-lab"
-              className="inline-flex items-center gap-1 text-sm font-medium text-brand transition-colors hover:text-brand-strong hover:underline"
-            >
-              Try bcrypt hashing in Security Lab
-            </Link>
           </Card.Content>
         </Card>
       </div>

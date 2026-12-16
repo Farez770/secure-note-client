@@ -61,14 +61,17 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const {
     notes,
-    shares,
     sentNotes,
+    receivedNotes,
     isLoadingNotes,
     notesError,
     isLoadingSentNotes,
     sentNotesError,
+    isLoadingReceivedNotes,
+    receivedNotesError,
     reloadNotes,
     reloadSentNotes,
+    reloadReceivedNotes,
     createNote,
   } = useNotes();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -77,9 +80,7 @@ export default function DashboardPage() {
 
   const myNotes = notes;
   const sentCount = sentNotes.length;
-  const receivedCount = shares.filter(
-    (share) => share.direction === "received",
-  ).length;
+  const receivedCount = receivedNotes.length;
 
   const stats = [
     {
@@ -98,7 +99,7 @@ export default function DashboardPage() {
       label: "Received Notes",
       value: receivedCount,
       icon: Inbox,
-      note: "Demo data",
+      note: "Encrypted notes",
     },
   ];
 
@@ -207,6 +208,20 @@ export default function DashboardPage() {
         </Alert>
       ) : null}
 
+      {receivedNotesError ? (
+        <Alert status="danger" className="mt-4 rounded-xl">
+          <Alert.Indicator>
+            <TriangleAlert size={16} aria-hidden="true" />
+          </Alert.Indicator>
+          <Alert.Content>
+            <Alert.Title>{receivedNotesError}</Alert.Title>
+          </Alert.Content>
+          <Button size="sm" variant="ghost" onClick={reloadReceivedNotes}>
+            Retry
+          </Button>
+        </Alert>
+      ) : null}
+
       {/* Statistics summary. */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {stats.map(({ label, value, icon: Icon, note }) => (
@@ -216,7 +231,10 @@ export default function DashboardPage() {
                 <Icon size={18} aria-hidden="true" />
               </span>
               <Card.Title className="mt-3 text-3xl">
-                {label === "Sent Notes" && isLoadingSentNotes ? "..." : value}
+                {(label === "Sent Notes" && isLoadingSentNotes) ||
+                (label === "Received Notes" && isLoadingReceivedNotes)
+                  ? "..."
+                  : value}
               </Card.Title>
               <Card.Description>{label}</Card.Description>
             </Card.Header>

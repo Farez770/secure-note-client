@@ -1,7 +1,7 @@
-// SharedNotesPage: real sent notes and demo received notes.
+// SharedNotesPage: real sent and received encrypted notes from the API.
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   Alert,
   Card,
@@ -12,7 +12,9 @@ import {
 import {
   Eye,
   Inbox,
+  KeyRound,
   Loader2,
+  RefreshCw,
   SearchX,
   Send,
   ShieldAlert,
@@ -20,6 +22,7 @@ import {
 } from "lucide-react";
 
 import Button from "@/components/ui/Button";
+import DecryptNoteModal from "@/components/dashboard/DecryptNoteModal";
 import { useNotes } from "@/context/NotesContext";
 
 // Short, consistent date for shared notes.
@@ -34,46 +37,49 @@ function formatDate(dateValue) {
 
 export default function SharedNotesPage({ direction }) {
   const {
-    shares,
     sentNotes,
+    receivedNotes,
     isLoadingSentNotes,
     sentNotesError,
+    isLoadingReceivedNotes,
+    receivedNotesError,
     reloadSentNotes,
+    reloadReceivedNotes,
   } = useNotes();
   const [search, setSearch] = useState("");
   const [viewShare, setViewShare] = useState(null);
+  const [decryptTarget, setDecryptTarget] = useState(null);
 
   const isSent = direction === "sent";
   const searchTerm = search.trim().toLowerCase();
 
-  // Sent notes come from the API. Received notes stay as labeled demo data.
+  const closeDecryptModal = useCallback(() => {
+    setDecryptTarget(null);
+  }, []);
+
+  // Both lists come from the API and are newest first.
   const pageShares = isSent
     ? [...sentNotes].sort(
         (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
       )
-    : shares
-        .filter((share) => share.direction === direction)
-        .sort((a, b) => new Date(b.sharedAt) - new Date(a.sharedAt));
+    : [...receivedNotes].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+      );
 
   const visibleShares = pageShares.filter((share) => {
-    if (isSent) {
-      return (
-        (share.recipientName || "").toLowerCase().includes(searchTerm) ||
-        (share.recipientEmail || "").toLowerCase().includes(searchTerm) ||
-        (share.algorithm || "").toLowerCase().includes(searchTerm)
-      );
-    }
-
+    const contactName = isSent ? share.recipientName : share.senderName;
     const contactEmail = isSent ? share.recipientEmail : share.senderEmail;
+
     return (
-      (share.title || "").toLowerCase().includes(searchTerm) ||
-      (share.content || "").toLowerCase().includes(searchTerm) ||
-      (contactEmail || "").toLowerCase().includes(searchTerm)
+      (contactName || "").toLowerCase().includes(searchTerm) ||
+      (contactEmail || "").toLowerCase().includes(searchTerm) ||
+      (share.algorithm || "").toLowerCase().includes(searchTerm)
     );
   });
 
-  const isLoading = isSent && isLoadingSentNotes;
-  const loadError = isSent ? sentNotesError : "";
+  const isLoading = isSent ? isLoadingSentNotes : isLoadingReceivedNotes;
+  const loadError = isSent ? sentNotesError : receivedNotesError;
+  const reload = isSent ? reloadSentNotes : reloadReceivedNotes;
 
   return (
     <section>
@@ -82,42 +88,28 @@ export default function SharedNotesPage({ direction }) {
           {isSent ? "Sent Notes" : "Received Notes"}
         </h1>
         <Chip size="sm" color="accent" variant="soft">
-          {isSent ? "Encrypted" : "Demo data"}
+          Encrypted
         </Chip>
       </div>
       <p className="mt-2 max-w-2xl text-base leading-7 text-muted">
         {isSent
           ? "Notes you shared with others. Each shared note is an encrypted snapshot."
-          : "Notes other people shared with you in this demo workspace."}
+          : "Encrypted notes other people shared with you. Decrypt one with your account private key."}
       </p>
 
-      {isSent ? (
-        <Alert status="accent" className="mt-4 rounded-xl">
-          <Alert.Indicator>
-            <ShieldAlert size={16} aria-hidden="true" />
-          </Alert.Indicator>
-          <Alert.Content>
-            <Alert.Title>Encrypted snapshots</Alert.Title>
-            <Alert.Description>
-              These records show encrypted ciphertext shared with a recipient.
-              The original note can change later, but this snapshot does not.
-            </Alert.Description>
-          </Alert.Content>
-        </Alert>
-      ) : (
-        <Alert status="warning" className="mt-4 rounded-xl">
-          <Alert.Indicator>
-            <ShieldAlert size={16} aria-hidden="true" />
-          </Alert.Indicator>
-          <Alert.Content>
-            <Alert.Title>Simulated sharing · Pending encryption</Alert.Title>
-            <Alert.Description>
-              No emails are sent and notes are not encrypted yet. Received notes
-              will be connected in a later phase.
-            </Alert.Description>
-          </Alert.Content>
-        </Alert>
-      )}
+      <Alert status="accent" className="mt-4 rounded-xl">
+        <Alert.Indicator>
+          <ShieldAlert size={16} aria-hidden="true" />
+        </Alert.Indicator>
+        <Alert.Content>
+          <Alert.Title>Encrypted snapshots</Alert.Title>
+          <Alert.Description>
+            {isSent
+              ? "These records show encrypted ciphertext shared with a recipient. The original note can change later, but this snapshot does not."
+              : "Received notes are shown as ciphertext until you decrypt them. Lost account private keys cannot be recovered."}
+          </Alert.Description>
+        </Alert.Content>
+      </Alert>
 
       {loadError ? (
         <Alert status="danger" className="mt-4 rounded-xl">
@@ -127,13 +119,13 @@ export default function SharedNotesPage({ direction }) {
           <Alert.Content>
             <Alert.Title>{loadError}</Alert.Title>
           </Alert.Content>
-          <Button size="sm" variant="ghost" onClick={reloadSentNotes}>
+          <Button size="sm" variant="ghost" onClick={reload}>
             Retry
           </Button>
         </Alert>
       ) : null}
 
-      {!isLoading && !loadError && pageShares.length > 0 ? (
+      {!isLoading && !loadError ? (
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <SearchField
             value={search}
@@ -147,22 +139,33 @@ export default function SharedNotesPage({ direction }) {
                 placeholder={
                   isSent
                     ? "Search recipient or algorithm..."
-                    : "Search received notes..."
+                    : "Search sender or algorithm..."
                 }
               />
               <SearchField.ClearButton />
             </SearchField.Group>
           </SearchField>
-          <p className="text-sm text-muted">
-            {visibleShares.length} of {pageShares.length} notes
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="text-sm text-muted">
+              {visibleShares.length} of {pageShares.length} notes
+            </p>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={reload}
+              disabled={isLoading}
+            >
+              <RefreshCw size={15} aria-hidden="true" />
+              Refresh
+            </Button>
+          </div>
         </div>
       ) : null}
 
       {isLoading ? (
         <div className="mt-6 flex items-center justify-center gap-2 rounded-2xl border border-border bg-surface p-10 text-sm font-medium text-muted">
           <Loader2 size={18} className="animate-spin text-brand" aria-hidden="true" />
-          Loading sent notes...
+          Loading {isSent ? "sent" : "received"} notes...
         </div>
       ) : loadError ? null : pageShares.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-dashed border-border bg-surface p-10 text-center">
@@ -215,26 +218,25 @@ export default function SharedNotesPage({ direction }) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <Card.Title className="text-lg">
-                      {isSent ? "Encrypted note snapshot" : share.title}
+                      {isSent ? "Encrypted note snapshot" : "Encrypted note"}
                     </Card.Title>
                     <Card.Description>
                       {isSent
                         ? `To ${share.recipientName || "Unknown"} (${share.recipientEmail || "Unknown"})`
-                        : `From ${share.senderEmail}`}
+                        : `From ${share.senderName || "Unknown"} (${share.senderEmail || "Unknown"})`}
                     </Card.Description>
                   </div>
-                  <Chip
-                    size="sm"
-                    color={isSent ? "success" : "warning"}
-                    variant="soft"
-                  >
-                    {isSent ? "Encrypted" : share.status}
+                  <Chip size="sm" color="success" variant="soft">
+                    Encrypted
                   </Chip>
                 </div>
               </Card.Header>
 
               <Card.Content>
-                {isSent ? (
+                <div className="space-y-3">
+                  <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-white p-3 font-mono text-xs leading-5 text-muted">
+                    {share.encryptedContent}
+                  </pre>
                   <dl className="space-y-2 text-sm">
                     <div className="flex justify-between gap-3">
                       <dt className="text-muted">Algorithm</dt>
@@ -243,31 +245,38 @@ export default function SharedNotesPage({ direction }) {
                       </dd>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <dt className="text-muted">Ciphertext</dt>
+                      <dt className="text-muted">Status</dt>
                       <dd className="font-medium text-foreground">
-                        Saved on server
+                        Encrypted
                       </dd>
                     </div>
                   </dl>
-                ) : (
-                  <p className="line-clamp-4 whitespace-pre-line text-sm leading-6 text-muted">
-                    {share.content}
-                  </p>
-                )}
+                </div>
               </Card.Content>
 
               <Card.Footer className="flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                 <span className="text-xs text-muted">
-                  Shared {formatDate(isSent ? share.createdAt : share.sharedAt)}
+                  Shared {formatDate(share.createdAt)}
                 </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setViewShare(share)}
-                >
-                  <Eye size={15} aria-hidden="true" />
-                  View
-                </Button>
+                <div className="flex flex-wrap items-center gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setViewShare(share)}
+                  >
+                    <Eye size={15} aria-hidden="true" />
+                    View
+                  </Button>
+                  {!isSent ? (
+                    <Button
+                      size="sm"
+                      onClick={() => setDecryptTarget(share)}
+                    >
+                      <KeyRound size={15} aria-hidden="true" />
+                      Decrypt Note
+                    </Button>
+                  ) : null}
+                </div>
               </Card.Footer>
             </Card>
           ))}
@@ -289,10 +298,10 @@ export default function SharedNotesPage({ direction }) {
                 <Modal.CloseTrigger />
                 <Modal.Header>
                   <Modal.Heading className="text-lg font-semibold">
-                    {isSent ? "Encrypted note snapshot" : viewShare.title}
+                    {isSent ? "Encrypted note snapshot" : "Encrypted note"}
                   </Modal.Heading>
                   <p className="text-sm text-muted">
-                    Shared {formatDate(isSent ? viewShare.createdAt : viewShare.sharedAt)}
+                    Shared {formatDate(viewShare.createdAt)}
                   </p>
                 </Modal.Header>
 
@@ -305,72 +314,83 @@ export default function SharedNotesPage({ direction }) {
                       <dd className="font-medium text-foreground">
                         {isSent
                           ? `${viewShare.recipientName || "Unknown"} (${viewShare.recipientEmail || "Unknown"})`
-                          : viewShare.senderEmail}
+                          : `${viewShare.senderName || "Unknown"} (${viewShare.senderEmail || "Unknown"})`}
                       </dd>
                     </div>
-                    {isSent ? (
-                      <div className="flex justify-between gap-3">
-                        <dt className="text-muted">Algorithm</dt>
-                        <dd className="font-medium text-foreground">
-                          {viewShare.algorithm}
-                        </dd>
-                      </div>
-                    ) : null}
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-muted">Algorithm</dt>
+                      <dd className="font-medium text-foreground">
+                        {viewShare.algorithm}
+                      </dd>
+                    </div>
                     <div className="flex justify-between gap-3">
                       <dt className="text-muted">Status</dt>
                       <dd>
-                        <Chip
-                          size="sm"
-                          color={isSent ? "success" : "warning"}
-                          variant="soft"
-                        >
-                          {isSent ? "Encrypted" : viewShare.status}
+                        <Chip size="sm" color="success" variant="soft">
+                          Encrypted
                         </Chip>
                       </dd>
                     </div>
                   </dl>
 
-                  {isSent ? (
-                    <div>
-                      <p className="text-sm font-medium text-foreground">
-                        Encrypted ciphertext
-                      </p>
-                      <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border bg-white p-4 font-mono text-xs leading-5 text-foreground">
-                        {viewShare.encryptedContent}
-                      </pre>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      Encrypted ciphertext
+                    </p>
+                    <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border bg-white p-4 font-mono text-xs leading-5 text-foreground">
+                      {viewShare.encryptedContent}
+                    </pre>
+                    {isSent ? (
                       <p className="mt-2 text-xs leading-5 text-muted">
                         This ciphertext is for the recipient. It is not
                         decrypted in this app.
                       </p>
-                    </div>
-                  ) : (
-                    <p className="whitespace-pre-wrap text-sm leading-7 text-foreground">
-                      {viewShare.content}
-                    </p>
-                  )}
+                    ) : null}
+                  </div>
 
                   {!isSent ? (
-                    <Alert status="warning" className="rounded-xl">
+                    <Alert status="accent" className="rounded-xl">
                       <Alert.Indicator>
                         <ShieldAlert size={16} aria-hidden="true" />
                       </Alert.Indicator>
                       <Alert.Content>
-                        <Alert.Title>Simulated sharing</Alert.Title>
+                        <Alert.Title>Decrypt with your private key</Alert.Title>
                         <Alert.Description>
-                          This note was not actually sent or encrypted.
+                          Use the Decrypt Note button and the .pem file
+                          downloaded when your account keys were generated.
                         </Alert.Description>
                       </Alert.Content>
                     </Alert>
                   ) : null}
                 </Modal.Body>
 
-                <Modal.Footer>
-                  <Button onClick={() => setViewShare(null)}>Close</Button>
+                <Modal.Footer className="flex-wrap items-center justify-between gap-2">
+                  <Button variant="secondary" onClick={() => setViewShare(null)}>
+                    Close
+                  </Button>
+                  {!isSent ? (
+                    <Button
+                      onClick={() => {
+                        setDecryptTarget(viewShare);
+                        setViewShare(null);
+                      }}
+                    >
+                      <KeyRound size={16} aria-hidden="true" />
+                      Decrypt Note
+                    </Button>
+                  ) : null}
                 </Modal.Footer>
               </Modal.Dialog>
             </Modal.Container>
           </Modal.Backdrop>
         </Modal.Root>
+      ) : null}
+
+      {decryptTarget ? (
+        <DecryptNoteModal
+          sharedNote={decryptTarget}
+          onClose={closeDecryptModal}
+        />
       ) : null}
     </section>
   );
