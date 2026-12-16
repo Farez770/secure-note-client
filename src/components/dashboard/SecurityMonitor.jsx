@@ -142,7 +142,7 @@ export default function SecurityMonitor() {
             </Card.Description>
           </div>
           <Chip size="sm" color="accent" variant="soft">
-            Live activity
+            Account activity
           </Chip>
         </div>
       </Card.Header>

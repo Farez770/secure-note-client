@@ -6,15 +6,15 @@ import Container from "@/components/ui/Container";
 const points = [
   {
     icon: LockKeyhole,
-    text: "Notes are encrypted before they leave your browser.",
+    text: "bcrypt protects account passwords.",
   },
   {
     icon: KeyRound,
-    text: "Your private key stays on your device.",
+    text: "Shared note snapshots use RSA encryption.",
   },
   {
     icon: Fingerprint,
-    text: "SHA-256 checks keep every note intact.",
+    text: "Diffie–Hellman is a Security Lab demo only.",
   },
 ];
 
@@ -28,11 +28,11 @@ export default function AuthLayout({ title, description, children }) {
               <ShieldCheck size={22} aria-hidden="true" />
             </span>
             <h2 className="mt-6 text-3xl font-semibold tracking-tight text-white">
-              Your notes stay yours.
+              Learn how note security works.
             </h2>
             <p className="mt-3 text-base leading-7 text-background/70">
-              SecureNote encrypts your notes on your device, so private writing
-              stays private by default.
+              This educational app uses real bcrypt, RSA and Diffie–Hellman
+              operations. Personal notes remain plaintext on the server.
             </p>
           </div>
 
@@ -51,7 +51,7 @@ export default function AuthLayout({ title, description, children }) {
           </ul>
 
           <p className="mt-10 font-mono text-xs uppercase tracking-[0.18em] text-background/50">
-            RSA · Diffie–Hellman · SHA-256
+            bcrypt · RSA · DH lab
           </p>
         </aside>
 

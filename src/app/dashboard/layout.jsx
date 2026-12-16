@@ -219,7 +219,7 @@ export default function DashboardLayout({ children }) {
             <Disclosure.Content>
               <Disclosure.Body className="space-y-2 px-2.5 pb-1.5 pt-2">
                 <Chip size="sm" color="accent" variant="soft">
-                  {isLoadingActivities ? "Loading..." : "Live activity"}
+                  {isLoadingActivities ? "Loading..." : "Account activity"}
                 </Chip>
 
                 {isLoadingActivities ? (

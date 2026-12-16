@@ -1,21 +1,14 @@
 // Hero: main intro with two call-to-action buttons and a note preview.
-import {
-  ArrowRight,
-  BadgeCheck,
-  Check,
-  LockKeyhole,
-  ShieldCheck,
-  UsersRound,
-} from "lucide-react";
+import { ArrowRight, Check, LockKeyhole, ShieldCheck, UsersRound } from "lucide-react";
 
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
 
 const assurances = [
-  "Keys generated on your device",
-  "Encrypted before it is stored",
-  "Integrity checked with SHA-256",
+  "bcrypt protects passwords",
+  "RSA encrypts shared snapshots",
+  "Diffie–Hellman is lab only",
 ];
 
 export default function Hero() {
@@ -23,17 +16,17 @@ export default function Hero() {
     <section className="border-b border-border">
       <Container className="grid items-center gap-8 py-10 sm:py-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:py-16">
         <div>
-          <Badge icon={ShieldCheck}>End-to-end encrypted notes</Badge>
+          <Badge icon={ShieldCheck}>Educational security demo</Badge>
 
           <h1 className="mt-5 text-5xl font-semibold tracking-tight text-foreground text-balance sm:text-6xl lg:text-[4rem] lg:leading-[1.04]">
-            Private notes,{" "}
-            <span className="text-brand">protected by design.</span>
+            Learn note security,{" "}
+            <span className="text-brand">by doing.</span>
           </h1>
 
           <p className="mt-5 max-w-xl text-lg leading-8 text-muted sm:text-xl">
-            SecureNote combines RSA, Diffie–Hellman and SHA-256 so your notes
-            stay private from the moment you write them — and every time you
-            share them.
+            SecureNote is a teaching app with real bcrypt, RSA and
+            Diffie–Hellman operations. Personal notes stay plaintext on the
+            server; RSA protects only shared snapshots, and DH stays in the lab.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -71,11 +64,11 @@ export default function Hero() {
                     className="text-brand"
                     aria-hidden="true"
                   />
-                  Quarterly planning
+                  Shared snapshot preview
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2 py-1 text-[11px] font-medium text-brand">
                   <span className="size-1.5 rounded-full bg-brand" />
-                  Encrypted
+                  RSA encrypted
                 </span>
               </div>
 
@@ -93,14 +86,14 @@ export default function Hero() {
                   pM4nQ8vX2sL6tR1yJ5wB9cF3hD7kA0zE4uG8iN2oP6q=
                 </p>
                 <p className="truncate text-muted">
-                  + ciphertext · 1,248 bytes
+                  + illustrative RSA ciphertext preview
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm">
                 <span className="inline-flex items-center gap-1.5 font-medium text-brand">
-                  <BadgeCheck size={14} aria-hidden="true" />
-                  SHA-256 verified
+                  <ShieldCheck size={14} aria-hidden="true" />
+                  Educational preview
                 </span>
                 <span className="font-mono text-[11px] text-muted">
                   RSA-2048
@@ -112,10 +105,10 @@ export default function Hero() {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-white px-4 py-3 text-sm">
             <span className="inline-flex items-center gap-2 text-muted">
               <UsersRound size={14} aria-hidden="true" />
-              Shared with 2 recipients
+              Shared with one recipient
             </span>
             <span className="font-mono text-[11px] text-muted">
-              DH session key
+              190-byte limit
             </span>
           </div>
         </div>

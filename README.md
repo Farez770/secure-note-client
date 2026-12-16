@@ -1,33 +1,91 @@
 # SecureNote
 
-SecureNote is a secure note management and sharing application that demonstrates
-practical RSA, Diffie–Hellman and SHA-256 operations.
+SecureNote is an educational note-management and private-sharing demo. It uses
+real session authentication, real note APIs, real RSA-encrypted sharing, and a
+Security Lab that runs actual bcrypt, RSA and classical Diffie-Hellman
+operations through the backend.
 
-## Frontend demo
+> This project is **not end-to-end encrypted**. Personal notes are stored as
+> plaintext in the database. RSA protects only the encrypted snapshot created
+> when a note is shared with another account.
 
-The app is built with Next.js App Router, HeroUI, Tailwind CSS and Lucide icons.
-It includes the landing page, placeholder authentication, a dashboard with demo
-note management, simulated sharing, a Security Monitor and a UI-only Security
-Lab for hashing, RSA and Diffie-Hellman.
+## Main features
 
-All data is in-memory demo data. Backend integration and real cryptographic
-operations are not implemented yet, and no secrets are stored or displayed.
+- Landing page with separate login and signup pages.
+- Manual session authentication with CSRF-protected state-changing requests.
+- Dashboard with real personal notes, sent notes and received notes.
+- Create, view, edit, search and delete personal notes.
+- Share a note snapshot with another account using that account's RSA public
+  key.
+- Received notes stay encrypted until the recipient uploads their own RSA
+  private key in a temporary modal.
+- Security Activity Monitor backed by real backend activity records.
+- Security Lab with real bcrypt hashing/verification, temporary RSA
+  key/encrypt/decrypt operations, and a classical Diffie-Hellman shared-secret
+  demonstration.
+- Account RSA key generation and one-time private-key download in Settings.
 
-## Getting started
+## Technology stack
+
+- Next.js 16 App Router
+- React 19
+- JavaScript and JSX
+- HeroUI v3
+- Tailwind CSS v4
+- Lucide icons
+- Express/MongoDB backend in the sibling `secure-note-server` folder
+
+## Local installation
+
+Install and start the backend first:
 
 ```bash
+cd ../secure-note-server
 npm install
+npm run dev
+```
+
+The backend listens on port `5000` by default. Create a backend `.env` with
+safe local values:
+
+```text
+PORT=5000
+MONGODB_URI=<your-mongodb-connection-string>
+DB_NAME=<your-database-name>
+CLIENT_URL=http://localhost:3000
+SESSION_SECRET=<a-long-random-local-secret>
+```
+
+Never commit real MongoDB credentials or session secrets.
+
+Install and start the frontend:
+
+```bash
+cd ../secure-note-client
+npm install
+cp .env.example .env.local
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-## Scripts
+### Frontend environment variables
+
+| Variable | Example | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:5000` | Base URL of the Express API |
+
+The browser sends session cookies with `credentials: "include"`. State-changing
+requests also send the in-memory CSRF token returned by login or session
+restore. No token, password, private key or decrypted note is stored in
+localStorage or sessionStorage.
+
+### Scripts
 
 ```bash
 npm run dev    # Start the development server
 npm run lint   # Run ESLint
-npm run build  # Create a production build
+npm run build   # Create a production build
 npm start      # Serve the production build
 ```
 
@@ -35,11 +93,37 @@ npm start      # Serve the production build
 
 ```text
 src/
-  app/          Routes, layout and global styles
-  components/   Layout, sections and reusable UI components
-  context/      Global client provider composition
-  hooks/        Reusable client hooks
-  lib/          Site configuration and landing content
-  services/     Client-side API layer (later phases)
-  utils/        Small shared utilities
+  app/(site)/      Public landing, login and signup pages
+  app/dashboard/   Protected overview, notes, sent, received, lab and settings
+  components/      Auth, dashboard, layout, section and shared UI components
+  context/         Auth, Notes, Security and provider composition
+  hooks/           Small client hooks
+  lib/             Site content and validation helpers
+  services/        Reserved for future API-layer work
+  utils/           Class-name helper
 ```
+
+## Security algorithms and their purposes
+
+- **bcrypt**: hashes account passwords and powers the Hashing Lab. Password
+  hashes are never shown in the client.
+- **RSA**: encrypts a shared-note JSON snapshot with the recipient's RSA public
+  key. A snapshot must fit within **190 UTF-8 bytes**. The account private key
+  is returned only once and cannot be recovered if lost.
+- **Classical Diffie-Hellman**: used only inside the Security Lab to demonstrate
+  how two parties establish the same shared secret. It does not encrypt
+  messages by itself, and the unauthenticated exchange is vulnerable to
+  man-in-the-middle attacks.
+
+## Known security limitations
+
+- This is an educational application, not a production secure notes service.
+- Personal notes are plaintext on the server; only shared snapshots are RSA
+  encrypted.
+- The application is not end-to-end encrypted.
+- Lost account RSA private keys cannot be recovered or regenerated.
+- RSA snapshots are limited to 190 UTF-8 bytes.
+- Diffie-Hellman is a lab-only demonstration and is not used for note
+  encryption or account key management.
+- Security activities record operations and durations, not secrets or
+  decrypted content.

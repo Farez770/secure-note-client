@@ -1,4 +1,4 @@
 # Services
 
-Reserved for the client-side API layer (auth, notes and sharing services)
-introduced in later phases. No backend integration is implemented in Phase 1.
+Reserved for a future shared API-layer module. Current auth, note, sharing and
+security requests live in the context providers with `apiRequest`.

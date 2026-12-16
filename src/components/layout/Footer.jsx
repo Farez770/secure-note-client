@@ -14,12 +14,12 @@ export default function Footer() {
           <div className="max-w-sm">
             <Logo />
             <p className="mt-4 text-base leading-7 text-muted">
-              Secure note management and private sharing, built on RSA,
-              Diffie–Hellman and SHA-256.
+              An educational note app demonstrating bcrypt password hashing,
+              RSA-encrypted sharing and lab-only Diffie–Hellman.
             </p>
             <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand">
               <ShieldCheck size={14} aria-hidden="true" />
-              RSA · Diffie–Hellman · SHA-256
+              bcrypt · RSA · DH lab
             </p>
           </div>
 
@@ -46,7 +46,7 @@ export default function Footer() {
 
         <div className="mt-10 flex flex-col gap-3 border-t border-border pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© {siteConfig.name}. All rights reserved.</p>
-          <p>Private by design, simple by default.</p>
+          <p>Educational demo, not end-to-end encrypted.</p>
         </div>
       </Container>
     </footer>

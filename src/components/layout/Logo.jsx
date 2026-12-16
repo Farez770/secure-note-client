@@ -20,7 +20,7 @@ export default function Logo({ className, onClick }) {
           {siteConfig.name}
         </span>
         <span className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
-          Encrypted notes
+          Security demo
         </span>
       </span>
     </Link>

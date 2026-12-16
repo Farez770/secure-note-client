@@ -480,9 +480,9 @@ export default function DiffieHellmanLab() {
           <p className="font-semibold">What Diffie-Hellman does</p>
           <p className="mt-1">
             Diffie-Hellman lets two people agree on a shared secret without
-            sending the secret itself. It establishes a key, but it does not
-            encrypt messages by itself — a separate cipher such as RSA or a
-            symmetric cipher must use that secret.
+            sending the secret itself. It establishes a shared value, but it
+            does not encrypt messages by itself — a symmetric cipher would need
+            to derive a key from that secret.
           </p>
           <p className="mt-2">
             Plain Diffie-Hellman does not authenticate the other person, so it

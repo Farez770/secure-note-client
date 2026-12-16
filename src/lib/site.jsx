@@ -1,9 +1,9 @@
 // site: shared site name, navigation and footer links.
 export const siteConfig = {
   name: "SecureNote",
-  tagline: "Private notes, protected by design.",
+  tagline: "Learn real security, by doing.",
   description:
-    "A secure note management and sharing application demonstrating practical RSA, Diffie–Hellman and SHA-256 operations.",
+    "An educational note app demonstrating bcrypt password hashing, RSA-encrypted sharing and a lab-only Diffie-Hellman exchange.",
   navLinks: [
     { label: "Features", href: "/#features" },
     { label: "How it works", href: "/#how-it-works" },

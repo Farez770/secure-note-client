@@ -1,4 +1,4 @@
-// SecurityAlgorithms: cards explaining RSA, Diffie-Hellman and SHA-256.
+// SecurityAlgorithms: cards explaining bcrypt, RSA and lab-only Diffie-Hellman.
 import { Check } from "lucide-react";
 
 import Section from "@/components/ui/Section";

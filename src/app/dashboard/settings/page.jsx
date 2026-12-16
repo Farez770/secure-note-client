@@ -209,8 +209,9 @@ export default function SettingsPage() {
         <Alert.Content>
           <Alert.Title>RSA keys are live</Alert.Title>
           <Alert.Description>
-            RSA key management is connected. Diffie-Hellman keys and password
-            hashing are still planned for later phases.
+            Account RSA keys protect shared note snapshots. bcrypt protects
+            passwords, and Diffie-Hellman is demonstrated only in the Security
+            Lab.
           </Alert.Description>
         </Alert.Content>
       </Alert>
@@ -431,7 +432,7 @@ export default function SettingsPage() {
           </Card.Footer>
         </Card>
 
-        {/* Diffie-Hellman stays as a labeled demo until B08. */}
+        {/* DH is intentionally a Security Lab demonstration, not account state. */}
         <Card className="rounded-xl">
           <Card.Header>
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -440,50 +441,37 @@ export default function SettingsPage() {
                   <ArrowLeftRight size={18} aria-hidden="true" />
                 </span>
                 <div>
-                  <Card.Title>Diffie-Hellman keys</Card.Title>
+                  <Card.Title>Diffie-Hellman demonstration</Card.Title>
                   <Card.Description>
-                    Used to agree on a temporary session key.
+                    A Security Lab-only shared secret example.
                   </Card.Description>
                 </div>
               </div>
-              <Chip size="sm" color="warning" variant="soft">
-                Not initialized
+              <Chip size="sm" color="accent" variant="soft">
+                Lab only
               </Chip>
             </div>
           </Card.Header>
 
           <Card.Content className="space-y-4">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
-              <span className="text-sm text-muted">Key status</span>
-              <Chip size="sm" variant="soft">
-                Not generated
-              </Chip>
-            </div>
-
-            <div>
-              <p className="text-sm font-medium text-foreground">
-                Public key preview
-              </p>
-              <div className="mt-2 rounded-xl border border-dashed border-border bg-surface p-4">
-                <p className="font-mono text-sm text-muted">
-                  No public key generated yet.
-                </p>
-              </div>
-              <p className="mt-2 text-xs leading-5 text-muted">
-                Private values are never displayed, copied or shared in the UI.
-              </p>
-            </div>
-
             <p className="text-sm leading-6 text-muted">
-              Diffie-Hellman will help two people agree on a shared session key.
-              The shared secret itself must never be displayed.
+              Alice and Bob agree on a temporary shared secret inside the
+              Security Lab. This is a learning demonstration; it does not create
+              account keys or encrypt your notes.
+            </p>
+            <p className="text-sm leading-6 text-muted">
+              Unauthenticated Diffie-Hellman is vulnerable to
+              man-in-the-middle attacks, and the shared secret is not a message
+              encryption system.
             </p>
           </Card.Content>
 
           <Card.Footer className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
-            <Button disabled>Generate Keys</Button>
+            <Button href="/dashboard/security-lab" variant="secondary">
+              Open Security Lab
+            </Button>
             <span className="text-xs text-muted">
-              Not available yet. Diffie-Hellman keys come in B08.
+              Run the modp14 demonstration from the Diffie-Hellman tab.
             </span>
           </Card.Footer>
         </Card>
@@ -499,12 +487,12 @@ export default function SettingsPage() {
                 <div>
                   <Card.Title>Hashing & passwords</Card.Title>
                   <Card.Description>
-                    Planned password security information.
+                    Password security information and real lab demos.
                   </Card.Description>
                 </div>
               </div>
-              <Chip size="sm" color="warning" variant="soft">
-                Demo only
+              <Chip size="sm" color="accent" variant="soft">
+                Live
               </Chip>
             </div>
           </Card.Header>
@@ -519,7 +507,9 @@ export default function SettingsPage() {
               </div>
               <div className="flex justify-between gap-3 px-4 py-3">
                 <dt className="text-muted">Hash algorithm</dt>
-                <dd className="font-medium text-foreground">SHA-256 planned</dd>
+                <dd className="font-medium text-foreground">
+                  bcrypt (lab verified)
+                </dd>
               </div>
               <div className="flex justify-between gap-3 px-4 py-3">
                 <dt className="text-muted">Shared secrets</dt>
@@ -528,9 +518,9 @@ export default function SettingsPage() {
             </dl>
 
             <p className="text-sm leading-6 text-muted">
-              Passwords and password hashes are never shown in the interface. In
-              a later phase, hashing will protect passwords without storing them
-              in plain text.
+              Passwords and password hashes are never shown in the interface.
+              Account passwords are hashed with bcrypt on the server, and the
+              Hashing Lab runs real hash and verify operations.
             </p>
           </Card.Content>
         </Card>
@@ -575,8 +565,8 @@ export default function SettingsPage() {
                   </Alert>
 
                   <p className="text-sm leading-6 text-muted">
-                    Keys cannot be regenerated in this phase. If you lose the
-                    private key, you cannot decrypt notes encrypted with it.
+                    Keys cannot be regenerated here. If you lose the private
+                    key, you cannot decrypt notes encrypted with it.
                   </p>
                 </Modal.Body>
 

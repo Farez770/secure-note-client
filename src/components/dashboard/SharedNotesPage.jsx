@@ -342,8 +342,8 @@ export default function SharedNotesPage({ direction }) {
                     </pre>
                     {isSent ? (
                       <p className="mt-2 text-xs leading-5 text-muted">
-                        This ciphertext is for the recipient. It is not
-                        decrypted in this app.
+                        This ciphertext is for the recipient. The Sent Notes
+                        page does not decrypt it.
                       </p>
                     ) : null}
                   </div>

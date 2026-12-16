@@ -13,11 +13,11 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata = {
   title: {
-    default: "SecureNote — Private, encrypted notes",
+    default: "SecureNote — Educational note security demo",
     template: "%s · SecureNote",
   },
   description:
-    "SecureNote is a secure note management and sharing application demonstrating practical RSA, Diffie–Hellman and SHA-256 operations.",
+    "SecureNote is an educational note app demonstrating bcrypt password hashing, RSA-encrypted sharing and a lab-only Diffie-Hellman exchange.",
 };
 
 export default function RootLayout({ children }) {
