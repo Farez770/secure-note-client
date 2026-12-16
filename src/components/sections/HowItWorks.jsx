@@ -8,8 +8,8 @@ export default function HowItWorks() {
     <Section id="how-it-works" className="border-b border-border bg-surface">
       <SectionHeading
         eyebrow="How it works"
-        title="From first draft to secure share"
-        description="Four straightforward steps keep your notes private without asking you to become a cryptography expert."
+        title="From first draft to encrypted share"
+        description="Four straightforward steps show how accounts, plaintext notes, RSA-encrypted snapshots and decryption fit together."
       />
 
       <ol className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">

@@ -89,7 +89,7 @@ export const algorithms = [
     icon: Fingerprint,
     role: "Password hashing",
     description:
-      "bcrypt hashes account passwords and powers the Hashing Lab. Hashes are one-way and are never shown in the client.",
+      "bcrypt hashes account passwords and powers the Hashing Lab. Hashes are one-way, and stored account password hashes are never shown in the client.",
     points: [
       "Salted, adaptive password hashes",
       "Real hash and verify demonstrations",

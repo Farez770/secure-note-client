@@ -13,7 +13,7 @@ export default function LoginPage() {
   return (
     <AuthLayout
       title="Welcome back"
-      description="Log in to keep writing, organizing and sharing encrypted notes."
+      description="Log in to manage your notes and share encrypted note snapshots."
     >
       {/* Suspense is required because the form reads the signup redirect query. */}
       <Suspense fallback={null}>

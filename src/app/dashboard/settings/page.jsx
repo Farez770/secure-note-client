@@ -199,7 +199,7 @@ export default function SettingsPage() {
       </div>
       <p className="mt-2 max-w-2xl text-base leading-7 text-muted">
         Review your account profile and manage the RSA keys used to encrypt
-        notes.
+        shared note snapshots.
       </p>
 
       <Alert status="accent" className="mt-4 rounded-xl">
@@ -266,7 +266,7 @@ export default function SettingsPage() {
                 <div>
                   <Card.Title>RSA keys</Card.Title>
                   <Card.Description>
-                    Used to encrypt notes for a recipient.
+                    Used to encrypt shared note snapshots for a recipient.
                   </Card.Description>
                 </div>
               </div>
@@ -518,9 +518,10 @@ export default function SettingsPage() {
             </dl>
 
             <p className="text-sm leading-6 text-muted">
-              Passwords and password hashes are never shown in the interface.
-              Account passwords are hashed with bcrypt on the server, and the
-              Hashing Lab runs real hash and verify operations.
+              Stored account passwords and their hashes are never shown in the
+              interface. Account passwords are hashed with bcrypt on the server,
+              and the Hashing Lab shows only hashes generated from your own
+              sample input.
             </p>
           </Card.Content>
         </Card>

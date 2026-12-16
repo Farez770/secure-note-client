@@ -11,7 +11,7 @@ export default function SignUpPage() {
   return (
     <AuthLayout
       title="Create your account"
-      description="Start a private workspace for your notes in a few simple steps."
+      description="Create a personal workspace for your notes in a few simple steps."
     >
       <SignupForm />
     </AuthLayout>

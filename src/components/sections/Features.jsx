@@ -1,4 +1,4 @@
-// Features: grid of the main privacy and security benefits.
+// Features: grid of the main educational security features.
 import Section from "@/components/ui/Section";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { features } from "@/lib/content";
@@ -8,8 +8,8 @@ export default function Features() {
     <Section id="features" className="border-b border-border">
       <SectionHeading
         eyebrow="Why SecureNote"
-        title="Security that works quietly in the background"
-        description="Every part of the note lifecycle is designed around privacy, from key generation to sharing — without getting in your way."
+        title="Real cryptography you can inspect"
+        description="Each feature demonstrates a real backend operation and states its limits clearly, from password hashing to encrypted sharing."
       />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -306,7 +306,7 @@ export default function DashboardLayout({ children }) {
             </Button>
             <span className="flex items-center gap-2 text-sm font-medium text-muted">
               <ShieldCheck size={16} aria-hidden="true" />
-              Secure workspace
+              Educational workspace
             </span>
           </div>
 

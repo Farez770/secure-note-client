@@ -11,7 +11,7 @@ export default function SecurityAlgorithms() {
       <SectionHeading
         eyebrow="Security algorithms"
         title="Built on proven cryptography"
-        description="Three well-understood algorithms cover confidentiality, key agreement and integrity — each with a clear job to do."
+        description="Three well-understood algorithms cover password protection, shared note snapshot encryption and lab-only key agreement — each with a clear job to do."
       />
 
       <div className="mt-8 grid gap-4 lg:grid-cols-3">

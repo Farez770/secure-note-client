@@ -254,7 +254,7 @@ export default function NotesPage() {
             No notes yet
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">
-            Create your first note to start building your private workspace.
+            Create your first note to start building your personal workspace.
           </p>
           <Button className="mt-5" onClick={openCreate}>
             <Plus size={16} aria-hidden="true" />

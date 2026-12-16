@@ -63,7 +63,7 @@ Install and start the frontend:
 ```bash
 cd ../secure-note-client
 npm install
-cp .env.example .env.local
+# Create a .env file with NEXT_PUBLIC_API_URL=http://localhost:5000
 npm run dev
 ```
 
@@ -99,14 +99,14 @@ src/
   context/         Auth, Notes, Security and provider composition
   hooks/           Small client hooks
   lib/             Site content and validation helpers
-  services/        Reserved for future API-layer work
   utils/           Class-name helper
 ```
 
 ## Security algorithms and their purposes
 
-- **bcrypt**: hashes account passwords and powers the Hashing Lab. Password
-  hashes are never shown in the client.
+- **bcrypt**: hashes account passwords and powers the Hashing Lab. Stored
+  account password hashes are never shown in the client; the lab only shows
+  hashes generated from your own sample input.
 - **RSA**: encrypts a shared-note JSON snapshot with the recipient's RSA public
   key. A snapshot must fit within **190 UTF-8 bytes**. The account private key
   is returned only once and cannot be recovered if lost.
@@ -127,3 +127,11 @@ src/
   encryption or account key management.
 - Security activities record operations and durations, not secrets or
   decrypted content.
+
+## Deployment notes
+
+Deployment is not automated in this repository. To deploy the frontend
+manually, set `NEXT_PUBLIC_API_URL` to the deployed backend URL, run
+`npm run build` and serve the build with `npm start` (or a Next.js-compatible
+host). On the backend, set `CLIENT_URL` to the deployed frontend origin so
+session cookies and CORS work. Never commit `.env` or `.env.local` files.
