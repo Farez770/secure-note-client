@@ -77,14 +77,14 @@ src/
 
 ## Completed phases
 
-| Phase | Delivered |
-| --- | --- |
-| 1–3 | Design system, landing page, auth UI |
-| 7 | Dashboard layout, SecurityContext, activity monitor |
-| 8 | Security Lab tabs and demo inputs |
-| 10 | Final UI review, cleanup, demo labels |
-| B04 | Real frontend auth integration |
-| B07.3 | Real RSA key management in Settings |
+| Phase | Delivered                                             |
+| ----- | ----------------------------------------------------- |
+| 1–3   | Design system, landing page, auth UI                  |
+| 7     | Dashboard layout, SecurityContext, activity monitor   |
+| 8     | Security Lab tabs and demo inputs                     |
+| 10    | Final UI review, cleanup, demo labels                 |
+| B04   | Real frontend auth integration                        |
+| B07.3 | Real RSA key management in Settings                   |
 | B09.2 | Real note sharing and sent-notes frontend integration |
 
 ## Backend API endpoints
@@ -104,8 +104,8 @@ src/
   Rejects invalid/self recipient, missing recipient key, and oversize JSON.
 - `GET /api/shared-notes/sent` — requires session; returns
   `{ sharedNotes: [...] }` with `id, noteId, senderId, senderName, senderEmail,
-  recipientId, recipientName, recipientEmail, encryptedContent, algorithm,
-  createdAt`.
+recipientId, recipientName, recipientEmail, encryptedContent, algorithm,
+createdAt`.
 - Login is rate-limited (5 failed attempts per 15 minutes, then `429`).
 
 ## Database collections
@@ -194,8 +194,8 @@ src/
     `{ message, sharedNote }` with sharing metadata (no plaintext snapshot).
   - `GET /api/shared-notes/sent` success `200` `{ sharedNotes: [...] }`; each
     record includes `id, noteId, senderId, senderName, senderEmail,
-    recipientId, recipientName, recipientEmail, encryptedContent, algorithm,
-    createdAt`.
+recipientId, recipientName, recipientEmail, encryptedContent, algorithm,
+createdAt`.
 
 ## B09.2 phase record
 
@@ -232,24 +232,3 @@ src/
 After every future implementation phase, update this file with the completed
 phase, changed files, implemented features, test results, blockers and next
 phase. Keep it concise; do not save whole prompts, secrets or unverified claims.
-
-<!-- BEGIN:nextjs-agent-feedback -->
-
-## Report Next.js feedback
-
-The project owner enabled `experimental.agentFeedback`, authorizing this feedback pass. When enabled, `next dev` writes this block and restores it if removed. Commit `AGENTS.md` with your work to keep the tree clean.
-
-During the current user request, retain anonymized facts as feedback candidates for meaningful or recurring Next.js issues:
-
-- Crashes, hangs, OOMs, or unexpected slowness
-- Incorrect behavior, output, errors, or diagnostics
-- Missing, unclear, or conflicting documentation
-- Unexpected CLI, codemod, Skill, or upgrade behavior and non-obvious workarounds
-
-Continue the current user request without reporting immediately. Routine debugging is not feedback. Verify changes before retaining them as feedback candidates. Never retain code, logs, paths, URLs, secrets, personal information, or project-specific data.
-
-Retain qualifying friction even if it is later fixed or worked around; record the final outcome during the reporting pass.
-
-Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
-
-<!-- END:nextjs-agent-feedback -->

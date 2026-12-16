@@ -2,13 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Alert,
-  Avatar,
-  Card,
-  Chip,
-  Modal,
-} from "@heroui/react";
+import { Alert, Avatar, Card, Chip, Modal } from "@heroui/react";
 import {
   ArrowLeftRight,
   Check,
@@ -231,9 +225,7 @@ export default function SettingsPage() {
               </span>
               <div>
                 <Card.Title>Profile</Card.Title>
-                <Card.Description>
-                  Your account information.
-                </Card.Description>
+                <Card.Description>Your account information.</Card.Description>
               </div>
             </div>
           </Card.Header>
@@ -327,13 +319,21 @@ export default function SettingsPage() {
                 color={hasKey ? "success" : "warning"}
                 variant="soft"
               >
-                {isKeyLoading ? "Checking..." : hasKey ? "Active" : "Not generated"}
+                {isKeyLoading
+                  ? "Checking..."
+                  : hasKey
+                    ? "Active"
+                    : "Not generated"}
               </Chip>
             </div>
 
             {isKeyLoading ? (
               <div className="flex items-center gap-2 rounded-xl border border-dashed border-border bg-surface p-4 text-sm text-muted">
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                <Loader2
+                  size={16}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
                 Loading public key...
               </div>
             ) : hasKey ? (
@@ -342,11 +342,7 @@ export default function SettingsPage() {
                   <p className="text-sm font-medium text-foreground">
                     Public key
                   </p>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={copyPublicKey}
-                  >
+                  <Button size="sm" variant="secondary" onClick={copyPublicKey}>
                     {isCopied ? (
                       <Check size={15} aria-hidden="true" />
                     ) : (
@@ -409,13 +405,15 @@ export default function SettingsPage() {
           <Card.Footer className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
             <Button
               onClick={() => setIsConfirmOpen(true)}
-              disabled={
-                isKeyLoading || !keyInfo || hasKey || isGenerating
-              }
+              disabled={isKeyLoading || !keyInfo || hasKey || isGenerating}
             >
               {isGenerating ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  <Loader2
+                    size={16}
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />
                   Generating...
                 </>
               ) : (
@@ -521,9 +519,7 @@ export default function SettingsPage() {
               </div>
               <div className="flex justify-between gap-3 px-4 py-3">
                 <dt className="text-muted">Hash algorithm</dt>
-                <dd className="font-medium text-foreground">
-                  SHA-256 planned
-                </dd>
+                <dd className="font-medium text-foreground">SHA-256 planned</dd>
               </div>
               <div className="flex justify-between gap-3 px-4 py-3">
                 <dt className="text-muted">Shared secrets</dt>
@@ -532,9 +528,9 @@ export default function SettingsPage() {
             </dl>
 
             <p className="text-sm leading-6 text-muted">
-              Passwords and password hashes are never shown in the interface.
-              In a later phase, hashing will protect passwords without
-              storing them in plain text.
+              Passwords and password hashes are never shown in the interface. In
+              a later phase, hashing will protect passwords without storing them
+              in plain text.
             </p>
           </Card.Content>
         </Card>
